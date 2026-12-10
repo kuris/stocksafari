@@ -14,6 +14,7 @@ import {
   drawMarketMoodMascot,
   drawProgramDrone,
 } from './animalRenderer'
+import { SpriteLoader } from './spriteLoader'
 
 export const WORLD_W = 1920
 export const WORLD_H = 1180
@@ -140,6 +141,7 @@ export class SafariEngine {
   private canvas: HTMLCanvasElement
   private ctx: CanvasRenderingContext2D
   private opts: SafariEngineOptions
+  private sprites = new SpriteLoader()
 
   private snapshot: MarketSnapshot | null = null
   private animals: AnimalAgent[] = []
@@ -195,6 +197,7 @@ export class SafariEngine {
     this.ctx = ctx
     this.opts = opts
 
+    this.sprites.preloadAll()
     this.initForces()
     this.bindEvents()
     this.handleResize()
@@ -720,61 +723,264 @@ export class SafariEngine {
         6,
         Math.min(this.ants.length, Math.round((12 + Math.min(22, Math.abs(flow?.personalEok ?? 500) / 180)) * this.density))
       )
+      const antImg = this.sprites.get('inv:ant')
       for (let i = 0; i < activeAnts; i++) {
         const ant = this.ants[i]
-        drawAnt(ctx, ant.x, ant.y, 0, ant.phase, ant.carryingCoin, 1.05)
+        if (antImg) {
+          this.drawSpriteAnimated(ctx, antImg, ant.x, ant.y + 8, 22, 1, ant.phase, 'walk', false, false)
+          if (ant.carryingCoin) {
+            ctx.fillStyle = '#fbbf24'
+            ctx.beginPath()
+            ctx.arc(ant.x + 2, ant.y - 12, 2.8, 0, Math.PI * 2)
+            ctx.fill()
+          }
+        } else {
+          drawAnt(ctx, ant.x, ant.y, 0, ant.phase, ant.carryingCoin, 1.05)
+        }
       }
     }
 
     // Sort animals by Y for depth layering
     const sortedAnimals = [...this.animals].sort((a, b) => a.y - b.y)
     for (const a of sortedAnimals) {
-      drawCompanyAnimal({
-        ctx,
-        x: a.x,
-        y: a.y,
-        scale: a.scale,
-        facing: a.facing,
-        phase: a.phase,
-        speed: Math.min(1.5, Math.log10(Math.max(10, a.stock.tradingValueEok)) * 0.35),
-        species: a.profile.species,
-        primaryColor: a.profile.primaryColor,
-        accentColor: a.profile.accentColor,
-        selected: a.stock.code === this.selectedCode,
-        tradeStop: a.stock.tradeStop,
-      })
+      const animalImg = this.sprites.getAnimalSprite(a.profile.species)
+      const speedVal = Math.min(1.5, Math.log10(Math.max(10, a.stock.tradingValueEok)) * 0.35)
+      if (animalImg) {
+        const animKind = a.stock.tradeStop || phase === 'night'
+          ? 'idle'
+          : a.stock.changeRate >= 3
+            ? 'happy'
+            : a.stock.changeRate <= -3
+              ? 'sad'
+              : speedVal > 1.0
+                ? 'run'
+                : 'walk'
+        this.drawSpriteAnimated(
+          ctx,
+          animalImg,
+          a.x,
+          a.y + 18 * a.scale,
+          76 * a.scale,
+          a.facing,
+          a.phase,
+          animKind,
+          a.stock.code === this.selectedCode,
+          phase === 'night'
+        )
+      } else {
+        drawCompanyAnimal({
+          ctx,
+          x: a.x,
+          y: a.y,
+          scale: a.scale,
+          facing: a.facing,
+          phase: a.phase,
+          speed: speedVal,
+          species: a.profile.species,
+          primaryColor: a.profile.primaryColor,
+          accentColor: a.profile.accentColor,
+          selected: a.stock.code === this.selectedCode,
+          tradeStop: a.stock.tradeStop,
+        })
+      }
       this.drawAnimalLabel(ctx, a)
     }
 
     // Mood mascot
     if (this.moodMascot.kind) {
-      drawMarketMoodMascot(ctx, this.moodMascot.kind, this.moodMascot.x, this.moodMascot.y, this.moodMascot.facing, this.moodMascot.phase, 0.95)
+      const moodImg = this.sprites.get(this.moodMascot.kind === 'bull' ? 'inv:bull' : 'inv:bear')
+      if (moodImg) {
+        this.drawSpriteAnimated(
+          ctx,
+          moodImg,
+          this.moodMascot.x,
+          this.moodMascot.y + 18,
+          74,
+          this.moodMascot.facing,
+          this.moodMascot.phase,
+          this.moodMascot.kind === 'bull' ? 'run' : 'walk',
+          false,
+          false
+        )
+      } else {
+        drawMarketMoodMascot(ctx, this.moodMascot.kind, this.moodMascot.x, this.moodMascot.y, this.moodMascot.facing, this.moodMascot.phase, 0.95)
+      }
     }
 
     // Elephants & Mammoth
     if (this.showForces) {
       for (const el of this.elephants) {
-        drawElephantOrMammoth(ctx, el.x, el.y, el.facing, el.phase, el.isMammoth, el.scale)
+        const elImg = this.sprites.get(el.isMammoth ? 'inv:mammoth' : 'inv:elephant')
+        if (elImg) {
+          this.drawSpriteAnimated(ctx, elImg, el.x, el.y + 20 * el.scale, 86 * el.scale, el.facing, el.phase, 'walk', false, false)
+        } else {
+          drawElephantOrMammoth(ctx, el.x, el.y, el.facing, el.phase, el.isMammoth, el.scale)
+        }
       }
       // Program Drones
       const progActive = Math.max(1, Math.min(this.drones.length, Math.round((1 + Math.abs(this.snapshot?.investorFlow.programTotalEok ?? 500) / 800) * this.density)))
+      const droneImg = this.sprites.get('inv:robot')
       for (let i = 0; i < progActive; i++) {
         const d = this.drones[i]
-        drawProgramDrone(ctx, d.x, d.y, d.phase, d.scanning, 1)
+        if (droneImg) {
+          // Cyan holographic scan beam under drone
+          if (d.scanning) {
+            const grad = ctx.createLinearGradient(d.x, d.y + 4, d.x, d.y + 56)
+            grad.addColorStop(0, 'rgba(34, 211, 238, 0.42)')
+            grad.addColorStop(1, 'rgba(34, 211, 238, 0)')
+            ctx.fillStyle = grad
+            ctx.beginPath()
+            ctx.moveTo(d.x - 5, d.y + 4)
+            ctx.lineTo(d.x + 5, d.y + 4)
+            ctx.lineTo(d.x + 22, d.y + 56)
+            ctx.lineTo(d.x - 22, d.y + 56)
+            ctx.closePath()
+            ctx.fill()
+          }
+          this.drawSpriteAnimated(ctx, droneImg, d.x, d.y + 16, 42, 1, d.phase, 'hover', false, false)
+        } else {
+          drawProgramDrone(ctx, d.x, d.y, d.phase, d.scanning, 1)
+        }
       }
       // Eagles in sky
       const eagleCount = Math.max(2, Math.min(this.eagles.length, Math.round((2 + Math.abs(this.snapshot?.investorFlow.foreignEok ?? 600) / 900) * this.density)))
+      const eagleImg = this.sprites.get('inv:eagle')
       for (let i = 0; i < eagleCount; i++) {
         const e = this.eagles[i]
-        drawEagle(ctx, e.x, e.y, e.vx >= 0 ? 1 : -1, e.phase, e.scale)
+        if (eagleImg) {
+          // Ground shadow below soaring eagle
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.16)'
+          ctx.beginPath()
+          ctx.ellipse(e.x, e.y + 58 * e.scale, 18 * e.scale, 6 * e.scale, 0, 0, Math.PI * 2)
+          ctx.fill()
+          this.drawSpriteAnimated(ctx, eagleImg, e.x, e.y + 18, 62 * e.scale, e.vx >= 0 ? 1 : -1, e.phase, 'fly', false, false)
+        } else {
+          drawEagle(ctx, e.x, e.y, e.vx >= 0 ? 1 : -1, e.phase, e.scale)
+        }
       }
     }
 
     ctx.restore()
   }
 
+  private drawSpriteAnimated(
+    ctx: CanvasRenderingContext2D,
+    img: HTMLImageElement,
+    x: number,
+    footY: number,
+    targetHeight: number,
+    facing: 1 | -1,
+    phase: number,
+    anim: 'idle' | 'walk' | 'run' | 'happy' | 'sad' | 'fly' | 'hover',
+    selected: boolean,
+    sleeping: boolean
+  ): void {
+    const aspect = img.naturalWidth / Math.max(1, img.naturalHeight)
+    const h = targetHeight
+    const w = h * aspect
+
+    let bobY = 0
+    let tilt = 0
+    let sx = 1
+    let sy = 1
+
+    if (anim === 'walk') {
+      bobY = Math.abs(Math.sin(phase)) * (h * 0.06)
+      tilt = Math.cos(phase) * 0.045
+      sx = 1 + Math.sin(phase * 2) * 0.025
+      sy = 1 - Math.sin(phase * 2) * 0.025
+    } else if (anim === 'run') {
+      bobY = Math.abs(Math.sin(phase * 1.3)) * (h * 0.11)
+      tilt = Math.cos(phase * 1.3) * 0.08
+      sx = 1 + Math.sin(phase * 2.6) * 0.04
+      sy = 1 - Math.sin(phase * 2.6) * 0.04
+    } else if (anim === 'happy') {
+      bobY = Math.abs(Math.sin(phase * 1.5)) * (h * 0.15)
+      tilt = Math.sin(phase * 1.5) * 0.06
+    } else if (anim === 'sad') {
+      bobY = Math.abs(Math.sin(phase * 0.5)) * (h * 0.02)
+      tilt = -0.05
+      sy = 0.96
+    } else if (anim === 'fly') {
+      bobY = Math.sin(phase) * (h * 0.14)
+      tilt = Math.cos(phase) * 0.07
+      sy = 0.88 + Math.sin(phase * 1.5) * 0.12
+    } else if (anim === 'hover') {
+      bobY = Math.sin(phase * 2) * 5
+      tilt = Math.sin(phase) * 0.05
+    } else {
+      // idle breathing
+      sy = 1 + Math.sin(phase * 0.7) * 0.02
+    }
+
+    ctx.save()
+    ctx.translate(x, footY)
+
+    if (anim !== 'fly' && anim !== 'hover') {
+      ctx.fillStyle = 'rgba(15, 32, 20, 0.25)'
+      ctx.beginPath()
+      ctx.ellipse(0, 0, w * 0.36, Math.max(4, h * 0.1), 0, 0, Math.PI * 2)
+      ctx.fill()
+    }
+
+    if (selected) {
+      ctx.strokeStyle = '#fbbf24'
+      ctx.lineWidth = 3
+      ctx.beginPath()
+      ctx.ellipse(0, 0, w * 0.46, Math.max(6, h * 0.14), 0, 0, Math.PI * 2)
+      ctx.stroke()
+    }
+
+    ctx.translate(0, -bobY)
+    ctx.rotate(tilt * facing)
+    ctx.scale(facing * sx, sy)
+    ctx.drawImage(img, -w / 2, -h, w, h)
+    ctx.restore()
+
+    if (sleeping) {
+      ctx.save()
+      ctx.font = 'bold 12px sans-serif'
+      ctx.fillStyle = 'rgba(254, 249, 195, 0.85)'
+      const floatY = (this.worldClock * 12) % 16
+      ctx.fillText('Zz', x + 16, footY - h - floatY)
+      ctx.restore()
+    }
+  }
+
   private drawEnvironment(ctx: CanvasRenderingContext2D, phase: Exclude<TimePhaseOverride, 'auto'>): void {
-    // Sky gradient based on time phase
+    const bgKey =
+      phase === 'premarket'
+        ? 'bg:morning'
+        : phase === 'afterhours'
+          ? 'bg:sunset'
+          : phase === 'night'
+            ? 'bg:night'
+            : 'bg:day'
+    const bgImg = this.sprites.get(bgKey) ?? this.sprites.get('bg:day')
+    if (bgImg) {
+      ctx.drawImage(bgImg, 0, 0, WORLD_W, WORLD_H)
+      if (phase === 'night' && bgKey !== 'bg:night') {
+        ctx.fillStyle = 'rgba(11, 19, 43, 0.45)'
+        ctx.fillRect(0, 0, WORLD_W, WORLD_H)
+      } else if (phase === 'afterhours' && bgKey !== 'bg:sunset') {
+        ctx.fillStyle = 'rgba(234, 88, 12, 0.18)'
+        ctx.fillRect(0, 0, WORLD_W, WORLD_H)
+      }
+      // Subtle fireflies at night
+      if (phase === 'night') {
+        ctx.fillStyle = 'rgba(253, 224, 71, 0.75)'
+        for (let i = 0; i < 18; i++) {
+          const fx = (i * 213 + Math.sin(this.worldClock + i) * 28) % WORLD_W
+          const fy = 450 + ((i * 137 + Math.cos(this.worldClock * 0.8 + i) * 24) % 580)
+          ctx.beginPath()
+          ctx.arc(fx, fy, 2.5 + Math.sin(this.worldClock * 3 + i) * 1.2, 0, Math.PI * 2)
+          ctx.fill()
+        }
+      }
+      return
+    }
+
+    // Fallback vector sky gradient if WebP hasn't loaded yet
     const sky = ctx.createLinearGradient(0, 0, 0, 420)
     if (phase === 'night') {
       sky.addColorStop(0, '#0b132b')
@@ -925,15 +1131,20 @@ export class SafariEngine {
     ctx.fill()
 
     // 2. Ant Colony Mound (개미굴)
-    ctx.fillStyle = '#92400e'
-    ctx.beginPath()
-    ctx.ellipse(ANT_COLONY.x, ANT_COLONY.y, 65, 26, 0, 0, Math.PI * 2)
-    ctx.fill()
-    ctx.fillStyle = '#451a03'
-    ctx.beginPath()
-    ctx.ellipse(ANT_COLONY.x, ANT_COLONY.y + 4, 18, 9, 0, 0, Math.PI * 2)
-    ctx.fill()
-    this.drawSignpost(ctx, ANT_COLONY.x, ANT_COLONY.y - 46, '개인(개미굴)', '#fef08a', '#78350f')
+    const anthillImg = this.sprites.get('env:anthill')
+    if (anthillImg) {
+      this.drawSpriteAnimated(ctx, anthillImg, ANT_COLONY.x, ANT_COLONY.y + 24, 88, 1, 0, 'idle', false, false)
+    } else {
+      ctx.fillStyle = '#92400e'
+      ctx.beginPath()
+      ctx.ellipse(ANT_COLONY.x, ANT_COLONY.y, 65, 26, 0, 0, Math.PI * 2)
+      ctx.fill()
+      ctx.fillStyle = '#451a03'
+      ctx.beginPath()
+      ctx.ellipse(ANT_COLONY.x, ANT_COLONY.y + 4, 18, 9, 0, 0, Math.PI * 2)
+      ctx.fill()
+    }
+    this.drawSignpost(ctx, ANT_COLONY.x, ANT_COLONY.y - 62, '개인(개미굴)', '#fef08a', '#78350f')
 
     // 3. Institution Ridge sign (기관)
     this.drawSignpost(ctx, INSTITUTION_RIDGE.x, INSTITUTION_RIDGE.y - 48, '기관 · 연기금', '#dbeafe', '#1e3a8a')
@@ -957,30 +1168,40 @@ export class SafariEngine {
     this.drawSignpost(ctx, 0, 20, '📜 상폐 기록 구역', '#e2e8f0', '#334155')
     ctx.restore()
 
-    // 6. Safari Camp Tent (bottom right)
-    ctx.save()
-    ctx.translate(1775, 1020)
-    ctx.fillStyle = '#e7d3b0'
-    ctx.beginPath()
-    ctx.moveTo(-55, 25)
-    ctx.lineTo(0, -35)
-    ctx.lineTo(55, 25)
-    ctx.closePath()
-    ctx.fill()
-    ctx.fillStyle = '#78350f'
-    ctx.beginPath()
-    ctx.moveTo(-14, 25)
-    ctx.lineTo(0, -5)
-    ctx.lineTo(14, 25)
-    ctx.closePath()
-    ctx.fill()
-    if (phase === 'night') {
-      ctx.fillStyle = 'rgba(251, 191, 36, 0.5)'
+    // 6. Safari Camp Tent (bottom right) & Safari Jeep (bottom left)
+    const tentImg = this.sprites.get('env:safari_tent')
+    if (tentImg) {
+      this.drawSpriteAnimated(ctx, tentImg, 1775, 1055, 110, 1, 0, 'idle', false, false)
+    } else {
+      ctx.save()
+      ctx.translate(1775, 1020)
+      ctx.fillStyle = '#e7d3b0'
       ctx.beginPath()
-      ctx.arc(-40, 22, 22, 0, Math.PI * 2)
+      ctx.moveTo(-55, 25)
+      ctx.lineTo(0, -35)
+      ctx.lineTo(55, 25)
+      ctx.closePath()
+      ctx.fill()
+      ctx.fillStyle = '#78350f'
+      ctx.beginPath()
+      ctx.moveTo(-14, 25)
+      ctx.lineTo(0, -5)
+      ctx.lineTo(14, 25)
+      ctx.closePath()
+      ctx.fill()
+      ctx.restore()
+    }
+    if (phase === 'night') {
+      ctx.fillStyle = 'rgba(251, 191, 36, 0.35)'
+      ctx.beginPath()
+      ctx.arc(1735, 1042, 26, 0, Math.PI * 2)
       ctx.fill()
     }
-    ctx.restore()
+
+    const jeepImg = this.sprites.get('env:safari_jeep')
+    if (jeepImg) {
+      this.drawSpriteAnimated(ctx, jeepImg, 215, 1040, 96, 1, 0, 'idle', false, false)
+    }
   }
 
   private drawSignpost(

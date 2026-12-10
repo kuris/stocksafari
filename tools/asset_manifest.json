@@ -1,0 +1,288 @@
+{
+  "meta": {
+    "style": "Cute stylized 3D clay animation game asset, cozy miniature safari diorama aesthetic",
+    "endpoint": "http://127.0.0.1:7860/sdapi/v1/txt2img",
+    "default_steps": 6,
+    "default_cfg": 1.0,
+    "default_sampler": "UniPC Trailing"
+  },
+  "images": [
+    {
+      "id": "forest_day",
+      "out": "tools/raw/forest_day.png",
+      "webp": "public/assets/backgrounds/forest_day.webp",
+      "width": 1536,
+      "height": 864,
+      "seed": 202601,
+      "prompt": "Wide panoramic miniature African safari landscape, cozy stylized 3D clay animation environment, beautiful green grasslands, acacia trees, gentle rolling hills, winding dirt paths, small peaceful pond, distant mountains, open central area for animated game characters, elevated camera perspective, soft natural daylight, handcrafted diorama, no animals, no people, no characters, no text, no interface, 16:9 composition"
+    },
+    {
+      "id": "forest_morning",
+      "out": "tools/raw/forest_morning.png",
+      "webp": "public/assets/backgrounds/forest_morning.webp",
+      "init_image": "tools/raw/forest_day.png",
+      "denoising_strength": 0.42,
+      "width": 1536,
+      "height": 864,
+      "seed": 202602,
+      "prompt": "Early morning dawn light, soft pastel golden sunrise mist over African safari landscape, cozy stylized 3D clay animation environment, dewy green grasslands, gentle warm morning rays, no animals, no people, no text"
+    },
+    {
+      "id": "forest_sunset",
+      "out": "tools/raw/forest_sunset.png",
+      "webp": "public/assets/backgrounds/forest_sunset.webp",
+      "init_image": "tools/raw/forest_day.png",
+      "denoising_strength": 0.45,
+      "width": 1536,
+      "height": 864,
+      "seed": 202603,
+      "prompt": "Warm golden sunset dusk sky, orange and pink evening glow over African safari landscape, cozy stylized 3D clay animation environment, long soft shadows, peaceful evening atmosphere, no animals, no people, no text"
+    },
+    {
+      "id": "forest_night",
+      "out": "tools/raw/forest_night.png",
+      "webp": "public/assets/backgrounds/forest_night.webp",
+      "init_image": "tools/raw/forest_day.png",
+      "denoising_strength": 0.52,
+      "width": 1536,
+      "height": 864,
+      "seed": 202604,
+      "prompt": "Peaceful starry night sky with glowing crescent moon, cool blue moonlight over African safari landscape, cozy stylized 3D clay animation environment, tranquil nocturnal diorama, no animals, no people, no text"
+    },
+    {
+      "id": "forest_rain",
+      "out": "tools/raw/forest_rain.png",
+      "webp": "public/assets/backgrounds/forest_rain.webp",
+      "init_image": "tools/raw/forest_day.png",
+      "denoising_strength": 0.45,
+      "width": 1536,
+      "height": 864,
+      "seed": 202605,
+      "prompt": "Soft rainy day overcast sky, gentle mist and cool teal lighting over African safari landscape, cozy stylized 3D clay animation environment, damp lush green grass, no animals, no people, no text"
+    },
+    {
+      "id": "forest_cloudy",
+      "out": "tools/raw/forest_cloudy.png",
+      "webp": "public/assets/backgrounds/forest_cloudy.webp",
+      "init_image": "tools/raw/forest_day.png",
+      "denoising_strength": 0.40,
+      "width": 1536,
+      "height": 864,
+      "seed": 202606,
+      "prompt": "Soft cloudy afternoon sky, diffused gentle overcast lighting over African safari landscape, cozy stylized 3D clay animation environment, calm muted green tones, no animals, no people, no text"
+    },
+
+    {
+      "id": "ant",
+      "out": "tools/raw/ant.png",
+      "webp": "public/assets/investors/ant.webp",
+      "cutout": "flood_bg",
+      "width": 512,
+      "height": 512,
+      "seed": 3001,
+      "prompt": "Adorable tiny brown ant character, six legs, two expressive antennae, large friendly eyes, rounded segmented body, walking on the ground, side three-quarter view facing right, cute 3D clay animation style, cozy miniature wildlife simulation game asset, full body, centered composition, isolated on pure white background, no text, no accessories, no scenery"
+    },
+    {
+      "id": "eagle",
+      "out": "tools/raw/eagle.png",
+      "webp": "public/assets/investors/eagle.webp",
+      "cutout": "flood_bg",
+      "width": 512,
+      "height": 512,
+      "seed": 3002,
+      "prompt": "Cute majestic bald eagle character, wings fully spread in flight, rounded stylized proportions, friendly expressive eyes, three-quarter side view facing right, 3D clay animation game asset, full body, isolated on pure white background, no text, no scenery"
+    },
+    {
+      "id": "elephant",
+      "out": "tools/raw/elephant.png",
+      "webp": "public/assets/investors/elephant.webp",
+      "cutout": "flood_bg",
+      "width": 512,
+      "height": 512,
+      "seed": 3003,
+      "prompt": "Adorable large gray elephant character, walking slowly, rounded bulky body, small ivory tusks, expressive friendly eyes, side three-quarter view facing right, handcrafted 3D clay animation style, full body, isolated on pure white background, no text, no scenery"
+    },
+    {
+      "id": "mammoth",
+      "out": "tools/raw/mammoth.png",
+      "webp": "public/assets/investors/mammoth.webp",
+      "cutout": "flood_bg",
+      "width": 512,
+      "height": 512,
+      "seed": 3004,
+      "prompt": "Adorable fluffy brown woolly mammoth character, curved ivory tusks, rounded cozy body, expressive friendly eyes, side three-quarter view facing right, handcrafted 3D clay animation style, full body, isolated on pure white background, no text, no scenery"
+    },
+    {
+      "id": "robot",
+      "out": "tools/raw/robot.png",
+      "webp": "public/assets/investors/robot.webp",
+      "cutout": "flood_bg",
+      "width": 512,
+      "height": 512,
+      "seed": 3005,
+      "prompt": "Cute miniature floating robot drone, rounded white metallic body, glowing cyan digital eyes, small hovering propulsion system, friendly futuristic safari exploration robot, stylized 3D clay animation game asset, full body, isolated on pure white background, no text, no scenery"
+    },
+    {
+      "id": "bull",
+      "out": "tools/raw/bull.png",
+      "webp": "public/assets/investors/bull.webp",
+      "cutout": "flood_bg",
+      "width": 512,
+      "height": 512,
+      "seed": 3006,
+      "prompt": "Adorable energetic reddish-brown bull character, golden horns, joyful running pose, rounded proportions, handcrafted 3D clay animation style, side three-quarter view facing right, full body, isolated on pure white background, no text, no scenery"
+    },
+    {
+      "id": "bear",
+      "out": "tools/raw/bear.png",
+      "webp": "public/assets/investors/bear.webp",
+      "cutout": "flood_bg",
+      "width": 512,
+      "height": 512,
+      "seed": 3007,
+      "prompt": "Cute gentle slate-blue brown bear character, walking pose, rounded fluffy proportions, expressive eyes, handcrafted 3D clay animation style, side three-quarter view facing right, full body, isolated on pure white background, no text, no scenery"
+    },
+    {
+      "id": "shark",
+      "out": "tools/raw/shark.png",
+      "webp": "public/assets/investors/shark.webp",
+      "cutout": "flood_bg",
+      "width": 512,
+      "height": 512,
+      "seed": 3008,
+      "prompt": "Cute stylized blue-gray shark character, rounded playful proportions, expressive eyes, swimming pose, handcrafted 3D clay animation style, side three-quarter view facing right, full body, isolated on pure white background, no text, no scenery"
+    },
+
+    {
+      "id": "lion",
+      "out": "tools/raw/lion.png",
+      "webp": "public/assets/animals/lion.webp",
+      "cutout": "flood_bg",
+      "width": 512,
+      "height": 512,
+      "seed": 4001,
+      "prompt": "Adorable stylized golden lion character with fluffy mane, full body, walking pose, side three-quarter view facing right, cute rounded proportions, beautiful handcrafted clay texture, cozy miniature safari simulation game asset, soft natural lighting, expressive friendly eyes, isolated on pure white background, no text, no logo, no scenery"
+    },
+    {
+      "id": "cheetah",
+      "out": "tools/raw/cheetah.png",
+      "webp": "public/assets/animals/cheetah.webp",
+      "cutout": "flood_bg",
+      "width": 512,
+      "height": 512,
+      "seed": 4002,
+      "prompt": "Adorable stylized spotted cheetah character, full body, swift running pose, side three-quarter view facing right, cute rounded proportions, beautiful handcrafted clay texture, cozy miniature safari simulation game asset, soft natural lighting, expressive friendly eyes, isolated on pure white background, no text, no logo, no scenery"
+    },
+    {
+      "id": "wolf",
+      "out": "tools/raw/wolf.png",
+      "webp": "public/assets/animals/wolf.webp",
+      "cutout": "flood_bg",
+      "width": 512,
+      "height": 512,
+      "seed": 4003,
+      "prompt": "Adorable stylized silver-gray wolf character, full body, walking pose, side three-quarter view facing right, cute rounded proportions, beautiful handcrafted clay texture, cozy miniature safari simulation game asset, soft natural lighting, expressive friendly eyes, isolated on pure white background, no text, no logo, no scenery"
+    },
+    {
+      "id": "rhino",
+      "out": "tools/raw/rhino.png",
+      "webp": "public/assets/animals/rhino.webp",
+      "cutout": "flood_bg",
+      "width": 512,
+      "height": 512,
+      "seed": 4004,
+      "prompt": "Adorable stylized gray rhinoceros character, full body, walking pose, side three-quarter view facing right, cute rounded proportions, beautiful handcrafted clay texture, cozy miniature safari simulation game asset, soft natural lighting, expressive friendly eyes, isolated on pure white background, no text, no logo, no scenery"
+    },
+    {
+      "id": "fox",
+      "out": "tools/raw/fox.png",
+      "webp": "public/assets/animals/fox.webp",
+      "cutout": "flood_bg",
+      "width": 512,
+      "height": 512,
+      "seed": 4005,
+      "prompt": "Adorable stylized orange red fox character with fluffy tail, full body, walking pose, side three-quarter view facing right, cute rounded proportions, beautiful handcrafted clay texture, cozy miniature safari simulation game asset, soft natural lighting, expressive friendly eyes, isolated on pure white background, no text, no logo, no scenery"
+    },
+    {
+      "id": "parrot",
+      "out": "tools/raw/parrot.png",
+      "webp": "public/assets/animals/parrot.webp",
+      "cutout": "flood_bg",
+      "width": 512,
+      "height": 512,
+      "seed": 4006,
+      "prompt": "Adorable stylized colorful blue and yellow macaw parrot character, full body, perched or walking pose, side three-quarter view facing right, cute rounded proportions, beautiful handcrafted clay texture, cozy miniature safari simulation game asset, soft natural lighting, expressive friendly eyes, isolated on pure white background, no text, no logo, no scenery"
+    },
+    {
+      "id": "white_tiger",
+      "out": "tools/raw/white_tiger.png",
+      "webp": "public/assets/animals/white_tiger.webp",
+      "cutout": "flood_bg",
+      "width": 512,
+      "height": 512,
+      "seed": 4007,
+      "prompt": "Adorable stylized white tiger character with black stripes, full body, walking pose, side three-quarter view facing right, cute rounded proportions, beautiful handcrafted clay texture, cozy miniature safari simulation game asset, soft natural lighting, expressive friendly eyes, isolated on pure white background, no text, no logo, no scenery"
+    },
+    {
+      "id": "buffalo",
+      "out": "tools/raw/buffalo.png",
+      "webp": "public/assets/animals/buffalo.webp",
+      "cutout": "flood_bg",
+      "width": 512,
+      "height": 512,
+      "seed": 4008,
+      "prompt": "Adorable stylized dark brown bison buffalo character with curved horns, full body, walking pose, side three-quarter view facing right, cute rounded proportions, beautiful handcrafted clay texture, cozy miniature safari simulation game asset, soft natural lighting, expressive friendly eyes, isolated on pure white background, no text, no logo, no scenery"
+    },
+    {
+      "id": "crane",
+      "out": "tools/raw/crane.png",
+      "webp": "public/assets/animals/crane.webp",
+      "cutout": "flood_bg",
+      "width": 512,
+      "height": 512,
+      "seed": 4009,
+      "prompt": "Adorable stylized white red-crowned crane bird character, full body, graceful standing or walking pose, side three-quarter view facing right, cute rounded proportions, beautiful handcrafted clay texture, cozy miniature safari simulation game asset, soft natural lighting, expressive friendly eyes, isolated on pure white background, no text, no logo, no scenery"
+    },
+    {
+      "id": "antelope",
+      "out": "tools/raw/antelope.png",
+      "webp": "public/assets/animals/antelope.webp",
+      "cutout": "flood_bg",
+      "width": 512,
+      "height": 512,
+      "seed": 4010,
+      "prompt": "Adorable stylized golden-tan gazelle antelope character with small curved horns, full body, trotting pose, side three-quarter view facing right, cute rounded proportions, beautiful handcrafted clay texture, cozy miniature safari simulation game asset, soft natural lighting, expressive friendly eyes, isolated on pure white background, no text, no logo, no scenery"
+    },
+
+    {
+      "id": "anthill",
+      "out": "tools/raw/anthill.png",
+      "webp": "public/assets/environments/anthill.webp",
+      "cutout": "flood_bg",
+      "width": 512,
+      "height": 512,
+      "seed": 5001,
+      "prompt": "Cute miniature clay dirt anthill mound with cozy round entrance hole, stylized 3D clay animation game environment prop, warm natural lighting, isolated on pure white background, no text, no animals"
+    },
+    {
+      "id": "safari_tent",
+      "out": "tools/raw/safari_tent.png",
+      "webp": "public/assets/environments/safari_tent.webp",
+      "cutout": "flood_bg",
+      "width": 512,
+      "height": 512,
+      "seed": 5002,
+      "prompt": "Cute miniature canvas safari camp tent with warm glowing lantern, stylized 3D clay animation game environment prop, isolated on pure white background, no text, no people"
+    },
+    {
+      "id": "safari_jeep",
+      "out": "tools/raw/safari_jeep.png",
+      "webp": "public/assets/environments/safari_jeep.webp",
+      "cutout": "flood_bg",
+      "width": 512,
+      "height": 512,
+      "seed": 5003,
+      "prompt": "Cute miniature tan safari offroad jeep vehicle, rounded toy-like proportions, stylized 3D clay animation game prop, side three-quarter view, isolated on pure white background, no text, no people"
+    }
+  ]
+}
