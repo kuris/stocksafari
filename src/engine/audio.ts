@@ -10,6 +10,7 @@ export class SafariAudioManager {
   private settings: AudioSettings
   private unlocked = false
   private bgmTrack: 'day' | 'night' = 'day'
+  private ambienceKind: 'nature' | 'rain' | 'wind' | 'night' = 'nature'
   private bgm?: HTMLAudioElement
   private ambience?: HTMLAudioElement
   private effects = new Set<HTMLAudioElement>()
@@ -31,6 +32,15 @@ export class SafariAudioManager {
     if (!this.unlocked || !this.bgm) return
     this.bgm.pause()
     this.bgm = undefined
+    this.startLoops()
+  }
+
+  setAmbienceKind(kind: 'nature' | 'rain' | 'wind' | 'night'): void {
+    if (this.ambienceKind === kind) return
+    this.ambienceKind = kind
+    if (!this.unlocked || !this.ambience) return
+    this.ambience.pause()
+    this.ambience = undefined
     this.startLoops()
   }
 
@@ -62,7 +72,15 @@ export class SafariAudioManager {
       this.bgm = a
     }
     if (!this.ambience) {
-      const b = new Audio('/assets/sfx/nature_ambience.ogg')
+      const ambFile =
+        this.ambienceKind === 'rain'
+          ? '/assets/sfx/rain_ambience.ogg'
+          : this.ambienceKind === 'wind'
+            ? '/assets/sfx/wind.ogg'
+            : this.ambienceKind === 'night'
+              ? '/assets/sfx/night_ambience.ogg'
+              : '/assets/sfx/nature_ambience.ogg'
+      const b = new Audio(ambFile)
       b.loop = true
       b.volume = Math.max(0, Math.min(1, (this.settings.sfxVolume / 100) * 0.38))
       b.muted = this.settings.muted

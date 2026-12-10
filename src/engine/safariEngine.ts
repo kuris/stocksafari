@@ -5,6 +5,7 @@ import type {
   ObservationTarget,
   StockItem,
   TimePhaseOverride,
+  WeatherOverride,
 } from '../types/market'
 import {
   drawAnt,
@@ -47,6 +48,21 @@ export function rateToNormalizedY(rate: number): number {
     }
   }
   return 0.52
+}
+
+export function resolveWeather(
+  override: WeatherOverride,
+  snap: MarketSnapshot | null,
+  phase: Exclude<TimePhaseOverride, 'auto'>
+): Exclude<WeatherOverride, 'auto'> {
+  if (override !== 'auto') return override
+  const rate = snap?.index.changeRate ?? 0
+  if (rate <= -1.5) return 'rain'
+  if (rate <= -0.3) return 'cloudy'
+  if (phase === 'premarket') return 'foggy'
+  const totalVol = snap?.stocks.reduce((acc, s) => acc + s.tradingValueEok, 0) ?? 0
+  if (totalVol > 45000 || Math.abs(rate) >= 2.2) return 'windy'
+  return 'clear'
 }
 
 export function getKstTimePhase(override: TimePhaseOverride = 'auto'): Exclude<TimePhaseOverride, 'auto'> {
@@ -165,6 +181,7 @@ export class SafariEngine {
   private paused = false
   private density = 1 // 0.5 .. 1.5
   private timeOverride: TimePhaseOverride = 'auto'
+  private weatherOverride: WeatherOverride = 'auto'
   private observation: ObservationTarget = { type: 'overview' }
   private autoTour = false
   private autoTourTimer = 0
@@ -336,6 +353,10 @@ export class SafariEngine {
 
   setTimeOverride(v: TimePhaseOverride): void {
     this.timeOverride = v
+  }
+
+  setWeatherOverride(v: WeatherOverride): void {
+    this.weatherOverride = v
   }
 
   setObservation(target: ObservationTarget): void {
@@ -885,7 +906,68 @@ export class SafariEngine {
       }
     }
 
+    // Foreground Weather Effects (Rain, Windy Leaves, Fog)
+    this.drawWeatherForeground(ctx, phase)
+
     ctx.restore()
+  }
+
+  private drawWeatherForeground(ctx: CanvasRenderingContext2D, phase: Exclude<TimePhaseOverride, 'auto'>): void {
+    const weather = resolveWeather(this.weatherOverride, this.snapshot, phase)
+
+    if (weather === 'rain') {
+      ctx.save()
+      ctx.strokeStyle = 'rgba(186, 230, 253, 0.55)'
+      ctx.lineWidth = 1.6
+      for (let i = 0; i < 95; i++) {
+        const rx = ((i * 173 + this.worldClock * 180) % (WORLD_W + 120)) - 60
+        const ry = ((i * 97 + this.worldClock * 680) % (WORLD_H + 80)) - 40
+        ctx.beginPath()
+        ctx.moveTo(rx, ry)
+        ctx.lineTo(rx - 9, ry + 26)
+        ctx.stroke()
+      }
+      // Expanding raindrop splash rings on ground/ponds
+      ctx.strokeStyle = 'rgba(224, 242, 254, 0.45)'
+      ctx.lineWidth = 1.2
+      for (let i = 0; i < 16; i++) {
+        const t = (this.worldClock * 1.8 + i * 0.37) % 1
+        const sx = 180 + ((i * 211) % (WORLD_W - 360))
+        const sy = 440 + ((i * 149) % 620)
+        ctx.globalAlpha = 1 - t
+        ctx.beginPath()
+        ctx.ellipse(sx, sy, 4 + t * 14, 1.5 + t * 4.5, 0, 0, Math.PI * 2)
+        ctx.stroke()
+      }
+      ctx.restore()
+    } else if (weather === 'windy') {
+      for (let i = 0; i < 18; i++) {
+        const lx = ((i * 241 + this.worldClock * 230) % (WORLD_W + 100)) - 50
+        const ly = 300 + ((i * 139) % 720) + Math.sin(this.worldClock * 3 + i) * 28
+        ctx.save()
+        ctx.translate(lx, ly)
+        ctx.rotate(this.worldClock * 2.5 + i)
+        ctx.fillStyle = i % 2 === 0 ? 'rgba(132, 204, 22, 0.78)' : 'rgba(250, 204, 21, 0.75)'
+        ctx.beginPath()
+        ctx.ellipse(0, 0, 6, 3, 0, 0, Math.PI * 2)
+        ctx.fill()
+        ctx.restore()
+      }
+    } else if (weather === 'foggy') {
+      ctx.save()
+      for (let i = 0; i < 4; i++) {
+        const mx = ((i * 520 + this.worldClock * 14) % (WORLD_W + 400)) - 200
+        const my = 260 + i * 165
+        const grad = ctx.createRadialGradient(mx, my, 40, mx, my, 360)
+        grad.addColorStop(0, 'rgba(241, 245, 249, 0.28)')
+        grad.addColorStop(1, 'rgba(241, 245, 249, 0)')
+        ctx.fillStyle = grad
+        ctx.beginPath()
+        ctx.ellipse(mx, my, 360, 95, 0, 0, Math.PI * 2)
+        ctx.fill()
+      }
+      ctx.restore()
+    }
   }
 
   private drawSpriteAnimated(
@@ -973,14 +1055,19 @@ export class SafariEngine {
   }
 
   private drawEnvironment(ctx: CanvasRenderingContext2D, phase: Exclude<TimePhaseOverride, 'auto'>): void {
+    const weather = resolveWeather(this.weatherOverride, this.snapshot, phase)
     const bgKey =
-      phase === 'premarket'
-        ? 'bg:morning'
-        : phase === 'afterhours'
-          ? 'bg:sunset'
-          : phase === 'night'
-            ? 'bg:night'
-            : 'bg:day'
+      weather === 'rain'
+        ? 'bg:rain'
+        : weather === 'cloudy'
+          ? 'bg:cloudy'
+          : phase === 'premarket'
+            ? 'bg:morning'
+            : phase === 'afterhours'
+              ? 'bg:sunset'
+              : phase === 'night'
+                ? 'bg:night'
+                : 'bg:day'
     const bgImg = this.sprites.get(bgKey) ?? this.sprites.get('bg:day')
     if (bgImg) {
       ctx.drawImage(bgImg, 0, 0, WORLD_W, WORLD_H)

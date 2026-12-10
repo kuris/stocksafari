@@ -159,3 +159,5 @@ export type ObservationTarget =
   | { type: 'drones' }
 
 export type TimePhaseOverride = 'auto' | 'premarket' | 'intraday' | 'afterhours' | 'night' | 'holiday'
+
+export type WeatherOverride = 'auto' | 'clear' | 'cloudy' | 'rain' | 'windy' | 'foggy'

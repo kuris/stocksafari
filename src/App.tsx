@@ -10,13 +10,14 @@ import { TopBar } from './components/TopBar'
 import { getAnimalProfile } from './data/animals'
 import { createTestMarketSnapshot, type TestScenarioId } from './data/mockData'
 import { SafariAudioManager } from './engine/audio'
-import { getKstTimePhase, SafariEngine } from './engine/safariEngine'
+import { getKstTimePhase, resolveWeather, SafariEngine } from './engine/safariEngine'
 import type {
   MarketSnapshot,
   MarketType,
   ObservationTarget,
   StockItem,
   TimePhaseOverride,
+  WeatherOverride,
 } from './types/market'
 
 const WATCHLIST_KEY = 'stocksafari_watchlist_v1'
@@ -34,6 +35,7 @@ export const App: React.FC = () => {
   const [isTestMode, setIsTestMode] = useState(false)
   const [testScenario, setTestScenario] = useState<TestScenarioId>('bull')
   const [timeOverride, setTimeOverride] = useState<TimePhaseOverride>('auto')
+  const [weatherOverride, setWeatherOverride] = useState<WeatherOverride>('auto')
 
   const [selectedStock, setSelectedStock] = useState<StockItem | null>(null)
   const [searchQuery, setSearchQuery] = useState('')
@@ -132,9 +134,20 @@ export const App: React.FC = () => {
   }, [density])
   useEffect(() => {
     engineRef.current?.setTimeOverride(timeOverride)
+    engineRef.current?.setWeatherOverride(weatherOverride)
     const phase = getKstTimePhase(timeOverride)
+    const weather = resolveWeather(weatherOverride, snapshot, phase)
     audioRef.current?.setTimeTrack(phase === 'night' ? 'night' : 'day')
-  }, [timeOverride])
+    audioRef.current?.setAmbienceKind(
+      weather === 'rain'
+        ? 'rain'
+        : weather === 'windy' || weather === 'cloudy'
+          ? 'wind'
+          : phase === 'night'
+            ? 'night'
+            : 'nature'
+    )
+  }, [timeOverride, weatherOverride, snapshot])
 
   // Keyboard shortcut Ctrl+Shift+D for Debug Panel
   useEffect(() => {
@@ -359,6 +372,8 @@ export const App: React.FC = () => {
         }}
         timeOverride={timeOverride}
         onChangeTimeOverride={setTimeOverride}
+        weatherOverride={weatherOverride}
+        onChangeWeatherOverride={setWeatherOverride}
         density={density}
         onChangeDensity={setDensity}
         speed={speed}

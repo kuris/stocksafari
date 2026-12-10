@@ -138,6 +138,22 @@ render_ogg(
     af="lowpass=f=3600,highpass=f=120,loudnorm=I=-22:TP=-2:LRA=6",
 )
 
+# 9b. rain_ambience: 평화로운 사파리 빗소리 루프 (10초)
+def rain_fn(t: float) -> float:
+    base = 0.08 * (rng.random() * 2 - 1)
+    drop = 0.0
+    if int(t * 14) != int((t - 1 / RATE) * 14):
+        drop = 0.05 * math.sin(2 * math.pi * (900 + rng.random() * 800) * t)
+    return base + drop
+
+
+render_ogg(
+    SFX_OUT / "rain_ambience.ogg",
+    10.0,
+    rain_fn,
+    af="lowpass=f=2800,highpass=f=180,loudnorm=I=-22:TP=-2:LRA=5",
+)
+
 # 10. safari_day.ogg: 평화로운 칼림바 & 어쿠스틱 마림바 16초 루프 BGM (C major pentatonic)
 NOTES = [
     (0.0, 523.25), (0.5, 659.25), (1.0, 783.99), (1.5, 659.25),

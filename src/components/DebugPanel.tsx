@@ -1,7 +1,7 @@
 import React from 'react'
 import { X, Bug } from 'lucide-react'
 import { TEST_SCENARIOS, type TestScenarioId } from '../data/mockData'
-import type { MarketSnapshot, TimePhaseOverride } from '../types/market'
+import type { MarketSnapshot, TimePhaseOverride, WeatherOverride } from '../types/market'
 
 interface DebugPanelProps {
   open: boolean
@@ -12,6 +12,8 @@ interface DebugPanelProps {
   onSelectScenario: (id: TestScenarioId) => void
   timeOverride: TimePhaseOverride
   onChangeTimeOverride: (t: TimePhaseOverride) => void
+  weatherOverride: WeatherOverride
+  onChangeWeatherOverride: (w: WeatherOverride) => void
   density: number
   onChangeDensity: (d: number) => void
   speed: number
@@ -33,6 +35,8 @@ export const DebugPanel: React.FC<DebugPanelProps> = ({
   onSelectScenario,
   timeOverride,
   onChangeTimeOverride,
+  weatherOverride,
+  onChangeWeatherOverride,
   density,
   onChangeDensity,
   speed,
@@ -107,6 +111,30 @@ export const DebugPanel: React.FC<DebugPanelProps> = ({
                 key={k}
                 className={timeOverride === k ? 'chip active' : 'chip'}
                 onClick={() => onChangeTimeOverride(k)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="debug-section">
+          <div className="debug-label">🌦️ 날씨 · 사운드 환경 시뮬레이션</div>
+          <div className="chip-grid">
+            {(
+              [
+                ['auto', '자동 (장세 연동)'],
+                ['clear', '☀️ 맑음'],
+                ['cloudy', '☁️ 흐림'],
+                ['rain', '🌧️ 비'],
+                ['windy', '🍃 바람'],
+                ['foggy', '🌫️ 안개'],
+              ] as Array<[WeatherOverride, string]>
+            ).map(([k, label]) => (
+              <button
+                key={k}
+                className={weatherOverride === k ? 'chip active' : 'chip'}
+                onClick={() => onChangeWeatherOverride(k)}
               >
                 {label}
               </button>
