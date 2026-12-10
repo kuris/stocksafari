@@ -1,0 +1,138 @@
+import React from 'react'
+import { X, Bug } from 'lucide-react'
+import { TEST_SCENARIOS, type TestScenarioId } from '../data/mockData'
+import type { MarketSnapshot, TimePhaseOverride } from '../types/market'
+
+interface DebugPanelProps {
+  open: boolean
+  onClose: () => void
+  isTestMode: boolean
+  scenario: TestScenarioId
+  onSetRealMode: () => void
+  onSelectScenario: (id: TestScenarioId) => void
+  timeOverride: TimePhaseOverride
+  onChangeTimeOverride: (t: TimePhaseOverride) => void
+  density: number
+  onChangeDensity: (d: number) => void
+  speed: number
+  onChangeSpeed: (s: number) => void
+  fps: number
+  snapshot: MarketSnapshot | null
+  musicVol: number
+  sfxVol: number
+  onChangeMusicVol: (v: number) => void
+  onChangeSfxVol: (v: number) => void
+}
+
+export const DebugPanel: React.FC<DebugPanelProps> = ({
+  open,
+  onClose,
+  isTestMode,
+  scenario,
+  onSetRealMode,
+  onSelectScenario,
+  timeOverride,
+  onChangeTimeOverride,
+  density,
+  onChangeDensity,
+  speed,
+  onChangeSpeed,
+  fps,
+  snapshot,
+  musicVol,
+  sfxVol,
+  onChangeMusicVol,
+  onChangeSfxVol,
+}) => {
+  if (!open) return null
+
+  return (
+    <div className="modal-backdrop" onClick={onClose}>
+      <div className="debug-modal" onClick={(e) => e.stopPropagation()}>
+        <div className="modal-header">
+          <div className="modal-title">
+            <Bug size={17} />
+            <span>설정 & 개발자 디버그 패널</span>
+          </div>
+          <button className="icon-btn" onClick={onClose}>
+            <X size={18} />
+          </button>
+        </div>
+
+        <div className="debug-section">
+          <div className="debug-label">🔊 오디오 볼륨</div>
+          <label className="slider-row">
+            <span>배경음악 ({musicVol}%)</span>
+            <input type="range" min={0} max={100} value={musicVol} onChange={(e) => onChangeMusicVol(Number(e.target.value))} />
+          </label>
+          <label className="slider-row">
+            <span>자연·동물 효과음 ({sfxVol}%)</span>
+            <input type="range" min={0} max={100} value={sfxVol} onChange={(e) => onChangeSfxVol(Number(e.target.value))} />
+          </label>
+        </div>
+
+        <div className="debug-section">
+          <div className="debug-label">📡 데이터 소스 전환</div>
+          <div className="chip-grid">
+            <button className={!isTestMode ? 'chip active' : 'chip'} onClick={onSetRealMode}>
+              실제 국내 증시 데이터
+            </button>
+            {TEST_SCENARIOS.map((sc) => (
+              <button
+                key={sc.id}
+                className={isTestMode && scenario === sc.id ? 'chip active-test' : 'chip'}
+                onClick={() => onSelectScenario(sc.id)}
+                title={sc.desc}
+              >
+                {sc.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="debug-section">
+          <div className="debug-label">🕒 시간대 / 장 운영 상태 시뮬레이션</div>
+          <div className="chip-grid">
+            {(
+              [
+                ['auto', '실제 KST 시간'],
+                ['premarket', '장 시작 전'],
+                ['intraday', '정규장 중'],
+                ['afterhours', '장 마감·노을'],
+                ['night', '야간 숲'],
+                ['holiday', '휴장일'],
+              ] as Array<[TimePhaseOverride, string]>
+            ).map(([k, label]) => (
+              <button
+                key={k}
+                className={timeOverride === k ? 'chip active' : 'chip'}
+                onClick={() => onChangeTimeOverride(k)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="debug-section">
+          <div className="debug-label">⚙️ 시뮬레이션 성능 & 밀도</div>
+          <label className="slider-row">
+            <span>세력 캐릭터 수 ({Math.round(density * 100)}%)</span>
+            <input type="range" min={0.5} max={1.5} step={0.1} value={density} onChange={(e) => onChangeDensity(Number(e.target.value))} />
+          </label>
+          <label className="slider-row">
+            <span>애니메이션 속도 ({speed}x)</span>
+            <input type="range" min={0.5} max={3} step={0.5} value={speed} onChange={(e) => onChangeSpeed(Number(e.target.value))} />
+          </label>
+        </div>
+
+        <div className="debug-status">
+          <div>FPS: <strong>{fps}</strong></div>
+          <div>상태: <strong>{snapshot?.dataStatus ?? 'LOADING'}</strong></div>
+          <div>출처: <strong>{snapshot?.source ?? '-'}</strong></div>
+          <div>캐시: <strong>{snapshot?.cached ? 'HIT' : 'FRESH'}</strong></div>
+        </div>
+      </div>
+    </div>
+  )
+}

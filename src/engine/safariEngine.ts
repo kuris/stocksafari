@@ -1,0 +1,1055 @@
+import { getAnimalProfile } from '../data/animals'
+import type {
+  AnimalProfile,
+  MarketSnapshot,
+  ObservationTarget,
+  StockItem,
+  TimePhaseOverride,
+} from '../types/market'
+import {
+  drawAnt,
+  drawCompanyAnimal,
+  drawEagle,
+  drawElephantOrMammoth,
+  drawMarketMoodMascot,
+  drawProgramDrone,
+} from './animalRenderer'
+
+export const WORLD_W = 1920
+export const WORLD_H = 1180
+
+export const GAUGE_TICKS = [30, 15, 5, 1, 0, -1, -5, -15, -30] as const
+
+/**
+ * 비선형 등락률 Y축 매핑:
+ * 0% 부근(±1%, ±5%)의 작은 변화도 넓게 구분되도록 구간별 선형 보간 사용
+ */
+export function rateToNormalizedY(rate: number): number {
+  const clamped = Math.max(-30, Math.min(30, rate))
+  const stops: Array<[number, number]> = [
+    [30, 0.14],
+    [15, 0.23],
+    [5, 0.34],
+    [1, 0.43],
+    [0, 0.52],
+    [-1, 0.61],
+    [-5, 0.70],
+    [-15, 0.80],
+    [-30, 0.88],
+  ]
+  for (let i = 0; i < stops.length - 1; i++) {
+    const [r1, y1] = stops[i]
+    const [r2, y2] = stops[i + 1]
+    if (clamped <= r1 && clamped >= r2) {
+      const t = (r1 - clamped) / (r1 - r2)
+      return y1 + t * (y2 - y1)
+    }
+  }
+  return 0.52
+}
+
+export function getKstTimePhase(override: TimePhaseOverride = 'auto'): Exclude<TimePhaseOverride, 'auto'> {
+  if (override !== 'auto') return override
+  const now = new Date()
+  const kst = new Date(now.toLocaleString('en-US', { timeZone: 'Asia/Seoul' }))
+  const day = kst.getDay()
+  if (day === 0 || day === 6) return 'holiday'
+  const mins = kst.getHours() * 60 + kst.getMinutes()
+  if (mins >= 480 && mins < 540) return 'premarket' // 08:00 ~ 09:00
+  if (mins >= 540 && mins < 930) return 'intraday' // 09:00 ~ 15:30
+  if (mins >= 930 && mins < 1110) return 'afterhours' // 15:30 ~ 18:30
+  return 'night'
+}
+
+export interface AnimalAgent {
+  stock: StockItem
+  profile: AnimalProfile
+  x: number
+  y: number
+  targetX: number
+  targetY: number
+  vx: number
+  facing: 1 | -1
+  phase: number
+  scale: number
+  wanderTimer: number
+}
+
+interface AntAgent {
+  x: number
+  y: number
+  targetIdx: number
+  returning: boolean
+  speed: number
+  phase: number
+  carryingCoin: boolean
+  offsetX: number
+  offsetY: number
+}
+
+interface EagleAgent {
+  x: number
+  y: number
+  vx: number
+  vy: number
+  phase: number
+  scale: number
+}
+
+interface ElephantAgent {
+  x: number
+  y: number
+  targetX: number
+  targetY: number
+  facing: 1 | -1
+  phase: number
+  isMammoth: boolean
+  scale: number
+}
+
+interface DroneAgent {
+  x: number
+  y: number
+  targetIdx: number
+  phase: number
+  scanning: boolean
+}
+
+interface Particle {
+  x: number
+  y: number
+  vx: number
+  vy: number
+  life: number
+  maxLife: number
+  color: string
+  size: number
+}
+
+export interface SafariEngineOptions {
+  onSelectStock: (stock: StockItem) => void
+  onStats?: (fps: number) => void
+}
+
+const ANT_COLONY = { x: 290, y: 270 }
+const INSTITUTION_RIDGE = { x: 1580, y: 265 }
+const TRADE_STOP_ZONE = { x: 1520, y: 990 }
+const DELIST_ZONE = { x: 430, y: 995 }
+
+export class SafariEngine {
+  private canvas: HTMLCanvasElement
+  private ctx: CanvasRenderingContext2D
+  private opts: SafariEngineOptions
+
+  private snapshot: MarketSnapshot | null = null
+  private animals: AnimalAgent[] = []
+  private ants: AntAgent[] = []
+  private eagles: EagleAgent[] = []
+  private elephants: ElephantAgent[] = []
+  private drones: DroneAgent[] = []
+  private particles: Particle[] = []
+  private moodMascot: { kind: 'bull' | 'bear' | null; x: number; y: number; facing: 1 | -1; phase: number } = {
+    kind: null,
+    x: 960,
+    y: 590,
+    facing: 1,
+    phase: 0,
+  }
+
+  private selectedCode: string | null = null
+  private watchlist = new Set<string>()
+  private showForces = true
+  private speedMult = 1
+  private paused = false
+  private density = 1 // 0.5 .. 1.5
+  private timeOverride: TimePhaseOverride = 'auto'
+  private observation: ObservationTarget = { type: 'overview' }
+  private autoTour = false
+  private autoTourTimer = 0
+
+  // Camera in world space
+  private camX = WORLD_W / 2
+  private camY = WORLD_H / 2
+  private camZoom = 1
+  private targetCamX = WORLD_W / 2
+  private targetCamY = WORLD_H / 2
+  private targetCamZoom = 1
+  private userDragged = false
+
+  // Interaction
+  private dragging = false
+  private dragMoved = false
+  private lastPtrX = 0
+  private lastPtrY = 0
+
+  private rafId = 0
+  private lastTime = 0
+  private fpsFrames = 0
+  private fpsTimer = 0
+  private worldClock = 0
+
+  constructor(canvas: HTMLCanvasElement, opts: SafariEngineOptions) {
+    this.canvas = canvas
+    const ctx = canvas.getContext('2d')
+    if (!ctx) throw new Error('Canvas 2D context unavailable')
+    this.ctx = ctx
+    this.opts = opts
+
+    this.initForces()
+    this.bindEvents()
+    this.handleResize()
+    this.lastTime = performance.now()
+    this.loop(this.lastTime)
+  }
+
+  private initForces(): void {
+    this.ants = Array.from({ length: 34 }, (_, i) => ({
+      x: ANT_COLONY.x + (Math.random() - 0.5) * 60,
+      y: ANT_COLONY.y + (Math.random() - 0.5) * 40,
+      targetIdx: i % 10,
+      returning: false,
+      speed: 48 + Math.random() * 28,
+      phase: Math.random() * Math.PI * 2,
+      carryingCoin: Math.random() > 0.35,
+      offsetX: (Math.random() - 0.5) * 45,
+      offsetY: (Math.random() - 0.5) * 28,
+    }))
+
+    this.eagles = Array.from({ length: 5 }, (_, i) => ({
+      x: 300 + i * 280,
+      y: 120 + (i % 3) * 55,
+      vx: (i % 2 === 0 ? 1 : -1) * (55 + i * 8),
+      vy: 8,
+      phase: Math.random() * Math.PI * 2,
+      scale: 0.9 + (i % 2) * 0.2,
+    }))
+
+    this.elephants = [
+      { x: INSTITUTION_RIDGE.x - 40, y: INSTITUTION_RIDGE.y, targetX: 1180, targetY: 500, facing: -1, phase: 0, isMammoth: false, scale: 1.08 },
+      { x: INSTITUTION_RIDGE.x + 50, y: INSTITUTION_RIDGE.y + 30, targetX: 1320, targetY: 580, facing: -1, phase: 1.5, isMammoth: false, scale: 0.92 },
+      { x: INSTITUTION_RIDGE.x + 10, y: INSTITUTION_RIDGE.y - 10, targetX: 1050, targetY: 460, facing: -1, phase: 3.1, isMammoth: true, scale: 1.15 },
+    ]
+
+    this.drones = Array.from({ length: 4 }, (_, i) => ({
+      x: 750 + i * 160,
+      y: 440 + (i % 2) * 90,
+      targetIdx: i,
+      phase: Math.random() * Math.PI * 2,
+      scanning: true,
+    }))
+  }
+
+  setSnapshot(snap: MarketSnapshot): void {
+    this.snapshot = snap
+    const maxCap = Math.max(...snap.stocks.map((s) => s.marketCapEok), 1)
+    const minCap = Math.min(...snap.stocks.map((s) => s.marketCapEok), 1)
+
+    const prevMap = new Map(this.animals.map((a) => [a.stock.code, a]))
+    const nextAnimals: AnimalAgent[] = snap.stocks.slice(0, 20).map((stock, i) => {
+      const prev = prevMap.get(stock.code)
+      const profile = getAnimalProfile(stock.code, stock.name)
+
+      // Scale by log(marketCap)
+      const capNorm =
+        maxCap === minCap
+          ? 0.6
+          : (Math.log10(Math.max(1, stock.marketCapEok)) - Math.log10(Math.max(1, minCap))) /
+            Math.max(0.1, Math.log10(maxCap) - Math.log10(minCap))
+      const scale = 0.72 + capNorm * 0.56
+
+      let targetY = rateToNormalizedY(stock.changeRate) * WORLD_H
+      // Spread X nicely across the central safari (320 .. 1600), keeping top cap near center
+      const spreadIndex = i === 0 ? 0 : (i % 2 === 1 ? 1 : -1) * Math.ceil(i / 2)
+      let targetX = WORLD_W * 0.5 + spreadIndex * 92 + ((i * 37) % 40 - 20)
+      targetX = Math.max(260, Math.min(WORLD_W - 260, targetX))
+
+      if (stock.delisting) {
+        targetX = DELIST_ZONE.x + (i % 3) * 35
+        targetY = DELIST_ZONE.y - 30
+      } else if (stock.tradeStop) {
+        targetX = TRADE_STOP_ZONE.x + (i % 3) * 40
+        targetY = TRADE_STOP_ZONE.y - 35
+      }
+
+      if (prev) {
+        prev.stock = stock
+        prev.profile = profile
+        prev.scale = scale
+        prev.targetX = targetX
+        prev.targetY = targetY
+        return prev
+      }
+
+      return {
+        stock,
+        profile,
+        x: targetX,
+        y: targetY,
+        targetX,
+        targetY,
+        vx: (Math.random() > 0.5 ? 1 : -1) * 14,
+        facing: i % 2 === 0 ? 1 : -1,
+        phase: Math.random() * Math.PI * 2,
+        scale,
+        wanderTimer: Math.random() * 4,
+      }
+    })
+
+    this.animals = nextAnimals
+
+    // Mood mascot
+    if (snap.index.changeRate >= 0.4) {
+      this.moodMascot.kind = 'bull'
+    } else if (snap.index.changeRate <= -0.4) {
+      this.moodMascot.kind = 'bear'
+    } else {
+      this.moodMascot.kind = null
+    }
+  }
+
+  setSelectedCode(code: string | null): void {
+    this.selectedCode = code
+  }
+
+  setWatchlist(codes: string[]): void {
+    this.watchlist = new Set(codes)
+  }
+
+  setShowForces(v: boolean): void {
+    this.showForces = v
+  }
+
+  setSpeed(v: number): void {
+    this.speedMult = v
+  }
+
+  setPaused(v: boolean): void {
+    this.paused = v
+  }
+
+  setDensity(v: number): void {
+    this.density = v
+  }
+
+  setTimeOverride(v: TimePhaseOverride): void {
+    this.timeOverride = v
+  }
+
+  setObservation(target: ObservationTarget): void {
+    this.observation = target
+    this.userDragged = false
+    if (target.type === 'overview') {
+      this.targetCamX = WORLD_W / 2
+      this.targetCamY = WORLD_H / 2
+      this.targetCamZoom = this.getFitZoom()
+    } else {
+      this.targetCamZoom = Math.max(this.getFitZoom() * 1.45, 1.05)
+    }
+  }
+
+  setAutoTour(v: boolean): void {
+    this.autoTour = v
+    this.autoTourTimer = 0
+    if (v) this.userDragged = false
+  }
+
+  zoomBy(factor: number): void {
+    const minZ = this.getFitZoom() * 0.85
+    this.targetCamZoom = Math.max(minZ, Math.min(2.2, this.targetCamZoom * factor))
+  }
+
+  resetCamera(): void {
+    this.userDragged = false
+    this.autoTour = false
+    this.observation = { type: 'overview' }
+    this.targetCamX = WORLD_W / 2
+    this.targetCamY = WORLD_H / 2
+    this.targetCamZoom = this.getFitZoom()
+  }
+
+  private getFitZoom(): number {
+    const w = this.canvas.clientWidth || window.innerWidth
+    const h = this.canvas.clientHeight || window.innerHeight
+    return Math.max(w / WORLD_W, h / WORLD_H)
+  }
+
+  private handleResize = (): void => {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2)
+    const w = this.canvas.clientWidth || window.innerWidth
+    const h = this.canvas.clientHeight || window.innerHeight
+    this.canvas.width = Math.round(w * dpr)
+    this.canvas.height = Math.round(h * dpr)
+    if (!this.userDragged && this.observation.type === 'overview') {
+      this.targetCamZoom = this.getFitZoom()
+      this.camZoom = this.targetCamZoom
+    }
+  }
+
+  private screenToWorld(clientX: number, clientY: number): { x: number; y: number } {
+    const rect = this.canvas.getBoundingClientRect()
+    const sx = clientX - rect.left
+    const sy = clientY - rect.top
+    const cx = rect.width / 2
+    const cy = rect.height / 2
+    return {
+      x: (sx - cx) / this.camZoom + this.camX,
+      y: (sy - cy) / this.camZoom + this.camY,
+    }
+  }
+
+  private bindEvents(): void {
+    window.addEventListener('resize', this.handleResize)
+
+    this.canvas.addEventListener('pointerdown', (e) => {
+      this.dragging = true
+      this.dragMoved = false
+      this.lastPtrX = e.clientX
+      this.lastPtrY = e.clientY
+    })
+
+    window.addEventListener('pointermove', (e) => {
+      if (!this.dragging) return
+      const dx = e.clientX - this.lastPtrX
+      const dy = e.clientY - this.lastPtrY
+      if (Math.hypot(dx, dy) > 4) {
+        this.dragMoved = true
+        this.userDragged = true
+      }
+      this.lastPtrX = e.clientX
+      this.lastPtrY = e.clientY
+      this.targetCamX = Math.max(300, Math.min(WORLD_W - 300, this.targetCamX - dx / this.camZoom))
+      this.targetCamY = Math.max(200, Math.min(WORLD_H - 200, this.targetCamY - dy / this.camZoom))
+    })
+
+    window.addEventListener('pointerup', (e) => {
+      if (!this.dragging) return
+      this.dragging = false
+      if (!this.dragMoved) {
+        this.handleClick(e.clientX, e.clientY)
+      }
+    })
+
+    this.canvas.addEventListener(
+      'wheel',
+      (e) => {
+        e.preventDefault()
+        const factor = e.deltaY < 0 ? 1.1 : 0.9
+        this.zoomBy(factor)
+      },
+      { passive: false }
+    )
+  }
+
+  private handleClick(clientX: number, clientY: number): void {
+    const pt = this.screenToWorld(clientX, clientY)
+    let best: AnimalAgent | null = null
+    let bestDist = 55
+    for (const a of this.animals) {
+      const d = Math.hypot(pt.x - a.x, pt.y - a.y)
+      if (d < bestDist * a.scale) {
+        bestDist = d
+        best = a
+      }
+    }
+    if (best) {
+      this.selectedCode = best.stock.code
+      this.opts.onSelectStock(best.stock)
+    }
+  }
+
+  private loop = (now: number): void => {
+    this.rafId = requestAnimationFrame(this.loop)
+
+    // Background tab optimization
+    if (document.visibilityState === 'hidden') {
+      this.lastTime = now
+      return
+    }
+
+    const rawDt = Math.min(0.05, (now - this.lastTime) / 1000)
+    this.lastTime = now
+
+    this.fpsFrames++
+    this.fpsTimer += rawDt
+    if (this.fpsTimer >= 0.6) {
+      this.opts.onStats?.(Math.round(this.fpsFrames / this.fpsTimer))
+      this.fpsFrames = 0
+      this.fpsTimer = 0
+    }
+
+    const dt = this.paused ? 0 : rawDt * this.speedMult
+    this.worldClock += dt
+    this.update(dt, rawDt)
+    this.render()
+  }
+
+  private update(dt: number, rawDt: number): void {
+    const phase = getKstTimePhase(this.timeOverride)
+
+    // Update animals (smooth lerp + gentle patrol + collision avoidance)
+    for (let i = 0; i < this.animals.length; i++) {
+      const a = this.animals[i]
+      if (a.stock.tradeStop || a.stock.delisting) {
+        a.x += (a.targetX - a.x) * Math.min(1, dt * 3)
+        a.y += (a.targetY - a.y) * Math.min(1, dt * 3)
+        continue
+      }
+
+      const activity = Math.min(2.2, 0.5 + Math.log10(Math.max(10, a.stock.tradingValueEok)) * 0.45)
+      a.wanderTimer -= dt
+      if (a.wanderTimer <= 0) {
+        a.wanderTimer = 2.5 + Math.random() * 3.5
+        a.vx = (Math.random() > 0.5 ? 1 : -1) * (10 + activity * 14)
+      }
+
+      a.targetX += a.vx * dt
+      if (a.targetX < 250) {
+        a.targetX = 250
+        a.vx = Math.abs(a.vx)
+      } else if (a.targetX > WORLD_W - 250) {
+        a.targetX = WORLD_W - 250
+        a.vx = -Math.abs(a.vx)
+      }
+
+      // Collision repulsion with other animals
+      for (let j = 0; j < this.animals.length; j++) {
+        if (i === j) continue
+        const b = this.animals[j]
+        const dx = a.x - b.x
+        const dy = a.y - b.y
+        const dist = Math.hypot(dx, dy)
+        const minDist = 68 * (a.scale + b.scale) * 0.5
+        if (dist > 0.1 && dist < minDist) {
+          const push = ((minDist - dist) / minDist) * 35 * dt
+          a.targetX += (dx / dist) * push
+        }
+      }
+
+      const prevX = a.x
+      a.x += (a.targetX - a.x) * Math.min(1, dt * 2.2)
+      a.y += (a.targetY - a.y) * Math.min(1, dt * 2.2)
+      if (Math.abs(a.x - prevX) > 0.05) {
+        a.facing = a.x >= prevX ? 1 : -1
+      }
+      a.phase += dt * (3.5 + activity * 2.2)
+
+      // Dust particles for high trading volume/value
+      if (dt > 0 && activity > 1.35 && Math.random() < 0.06 * activity) {
+        this.particles.push({
+          x: a.x - a.facing * 15,
+          y: a.y + 16 * a.scale,
+          vx: -a.facing * (8 + Math.random() * 12),
+          vy: -4 - Math.random() * 8,
+          life: 0,
+          maxLife: 0.8 + Math.random() * 0.5,
+          color: a.stock.changeRate >= 0 ? 'rgba(254, 215, 170, 0.7)' : 'rgba(191, 219, 254, 0.7)',
+          size: 3 + Math.random() * 3,
+        })
+      }
+    }
+
+    // Update ants
+    const flow = this.snapshot?.investorFlow
+    const antBuy = (flow?.personalEok ?? 0) >= 0
+    const activeAnts = Math.max(6, Math.min(this.ants.length, Math.round((12 + Math.min(22, Math.abs(flow?.personalEok ?? 500) / 180)) * this.density)))
+
+    for (let i = 0; i < activeAnts; i++) {
+      const ant = this.ants[i]
+      let destX = ANT_COLONY.x + ant.offsetX
+      let destY = ANT_COLONY.y + ant.offsetY
+
+      if (phase === 'premarket') {
+        destX = ANT_COLONY.x + (i % 7) * 14 - 40
+        destY = ANT_COLONY.y + 35 + Math.floor(i / 7) * 12
+      } else if (phase === 'afterhours' || phase === 'night' || phase === 'holiday') {
+        destX = ANT_COLONY.x + (Math.random() - 0.5) * 18
+        destY = ANT_COLONY.y + (Math.random() - 0.5) * 10
+      } else if (this.animals.length > 0 && !ant.returning) {
+        const targetAnimal = this.animals[ant.targetIdx % Math.min(8, this.animals.length)]
+        destX = targetAnimal.x + ant.offsetX
+        destY = targetAnimal.y + 18 + ant.offsetY * 0.4
+      }
+
+      const dx = destX - ant.x
+      const dy = destY - ant.y
+      const dist = Math.hypot(dx, dy)
+      if (dist < 14) {
+        if (phase === 'intraday') {
+          ant.returning = !ant.returning
+          ant.carryingCoin = antBuy ? !ant.returning : ant.returning
+          if (!ant.returning) ant.targetIdx = (ant.targetIdx + 3) % Math.max(1, Math.min(8, this.animals.length))
+        }
+      } else if (dt > 0) {
+        const step = Math.min(dist, ant.speed * dt)
+        ant.x += (dx / dist) * step
+        ant.y += (dy / dist) * step
+        ant.phase += dt * 14
+      }
+    }
+
+    // Update eagles
+    const foreignBuy = (flow?.foreignEok ?? 0) >= 0
+    for (const e of this.eagles) {
+      e.x += e.vx * dt
+      e.y += Math.sin(this.worldClock * 1.4 + e.phase) * 18 * dt
+      e.phase += dt * 5.2
+      const minY = foreignBuy ? 120 : 60
+      const maxY = foreignBuy ? 360 : 180
+      if (e.y < minY) e.y += 20 * dt
+      if (e.y > maxY) e.y -= 20 * dt
+      if (e.x > WORLD_W + 80) e.x = -80
+      if (e.x < -80) e.x = WORLD_W + 80
+    }
+
+    // Update elephants & mammoth
+    const instBuy = (flow?.institutionalEok ?? 0) >= 0
+    for (let i = 0; i < this.elephants.length; i++) {
+      const el = this.elephants[i]
+      const targetX = instBuy && phase === 'intraday' ? 1120 + i * 110 : INSTITUTION_RIDGE.x + (i - 1) * 55
+      const targetY = instBuy && phase === 'intraday' ? 460 + i * 55 : INSTITUTION_RIDGE.y + i * 18
+      const dx = targetX - el.x
+      const dy = targetY - el.y
+      const dist = Math.hypot(dx, dy)
+      if (dist > 6 && dt > 0) {
+        el.facing = dx >= 0 ? 1 : -1
+        el.x += (dx / dist) * 26 * dt
+        el.y += (dy / dist) * 26 * dt
+        el.phase += dt * 3.2
+      }
+    }
+
+    // Update drones
+    for (let i = 0; i < this.drones.length; i++) {
+      const d = this.drones[i]
+      if (this.animals.length > 0) {
+        const target = this.animals[(d.targetIdx + Math.floor(this.worldClock / 6)) % Math.min(6, this.animals.length)]
+        const tx = target.x + Math.sin(this.worldClock * 1.5 + i) * 45
+        const ty = target.y - 55
+        d.x += (tx - d.x) * Math.min(1, dt * 1.8)
+        d.y += (ty - d.y) * Math.min(1, dt * 1.8)
+      }
+      d.phase += dt * 4
+    }
+
+    // Update mood mascot
+    if (this.moodMascot.kind && dt > 0) {
+      this.moodMascot.x += this.moodMascot.facing * 42 * dt
+      if (this.moodMascot.x > 1450) this.moodMascot.facing = -1
+      if (this.moodMascot.x < 470) this.moodMascot.facing = 1
+      this.moodMascot.phase += dt * 6
+    }
+
+    // Particles
+    for (let i = this.particles.length - 1; i >= 0; i--) {
+      const p = this.particles[i]
+      p.life += dt
+      p.x += p.vx * dt
+      p.y += p.vy * dt
+      if (p.life >= p.maxLife) this.particles.splice(i, 1)
+    }
+
+    // Observation & Auto Tour camera
+    if (this.autoTour && !this.userDragged && this.animals.length > 0) {
+      this.autoTourTimer += rawDt
+      const idx = Math.floor(this.autoTourTimer / 5) % Math.min(6, this.animals.length)
+      const target = this.animals[idx]
+      this.targetCamX = target.x
+      this.targetCamY = target.y
+      this.targetCamZoom = Math.max(this.getFitZoom() * 1.35, 1.0)
+    } else if (!this.userDragged && this.observation.type !== 'overview') {
+      if (this.observation.type === 'stock') {
+        const a = this.animals.find((x) => x.stock.code === (this.observation as { type: 'stock'; code: string }).code)
+        if (a) {
+          this.targetCamX = a.x
+          this.targetCamY = a.y
+        }
+      } else if (this.observation.type === 'ants' && this.ants[0]) {
+        this.targetCamX = this.ants[0].x
+        this.targetCamY = this.ants[0].y
+      } else if (this.observation.type === 'eagles' && this.eagles[0]) {
+        this.targetCamX = this.eagles[0].x
+        this.targetCamY = this.eagles[0].y + 40
+      } else if (this.observation.type === 'elephants' && this.elephants[0]) {
+        this.targetCamX = this.elephants[0].x
+        this.targetCamY = this.elephants[0].y
+      } else if (this.observation.type === 'drones' && this.drones[0]) {
+        this.targetCamX = this.drones[0].x
+        this.targetCamY = this.drones[0].y + 30
+      }
+    }
+
+    this.camX += (this.targetCamX - this.camX) * Math.min(1, rawDt * 4.5)
+    this.camY += (this.targetCamY - this.camY) * Math.min(1, rawDt * 4.5)
+    this.camZoom += (this.targetCamZoom - this.camZoom) * Math.min(1, rawDt * 4.5)
+  }
+
+  private render(): void {
+    const ctx = this.ctx
+    const dpr = Math.min(window.devicePixelRatio || 1, 2)
+    const cw = this.canvas.width / dpr
+    const ch = this.canvas.height / dpr
+    const phase = getKstTimePhase(this.timeOverride)
+
+    ctx.save()
+    ctx.scale(dpr, dpr)
+    ctx.clearRect(0, 0, cw, ch)
+
+    // Camera transform
+    ctx.translate(cw / 2, ch / 2)
+    ctx.scale(this.camZoom, this.camZoom)
+    ctx.translate(-this.camX, -this.camY)
+
+    this.drawEnvironment(ctx, phase)
+    this.drawLandmarks(ctx, phase)
+
+    // Draw particles
+    for (const p of this.particles) {
+      const alpha = Math.max(0, 1 - p.life / p.maxLife)
+      ctx.fillStyle = p.color
+      ctx.globalAlpha = alpha
+      ctx.beginPath()
+      ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2)
+      ctx.fill()
+    }
+    ctx.globalAlpha = 1
+
+    // Draw Ants (ground layer)
+    if (this.showForces) {
+      const flow = this.snapshot?.investorFlow
+      const activeAnts = Math.max(
+        6,
+        Math.min(this.ants.length, Math.round((12 + Math.min(22, Math.abs(flow?.personalEok ?? 500) / 180)) * this.density))
+      )
+      for (let i = 0; i < activeAnts; i++) {
+        const ant = this.ants[i]
+        drawAnt(ctx, ant.x, ant.y, 0, ant.phase, ant.carryingCoin, 1.05)
+      }
+    }
+
+    // Sort animals by Y for depth layering
+    const sortedAnimals = [...this.animals].sort((a, b) => a.y - b.y)
+    for (const a of sortedAnimals) {
+      drawCompanyAnimal({
+        ctx,
+        x: a.x,
+        y: a.y,
+        scale: a.scale,
+        facing: a.facing,
+        phase: a.phase,
+        speed: Math.min(1.5, Math.log10(Math.max(10, a.stock.tradingValueEok)) * 0.35),
+        species: a.profile.species,
+        primaryColor: a.profile.primaryColor,
+        accentColor: a.profile.accentColor,
+        selected: a.stock.code === this.selectedCode,
+        tradeStop: a.stock.tradeStop,
+      })
+      this.drawAnimalLabel(ctx, a)
+    }
+
+    // Mood mascot
+    if (this.moodMascot.kind) {
+      drawMarketMoodMascot(ctx, this.moodMascot.kind, this.moodMascot.x, this.moodMascot.y, this.moodMascot.facing, this.moodMascot.phase, 0.95)
+    }
+
+    // Elephants & Mammoth
+    if (this.showForces) {
+      for (const el of this.elephants) {
+        drawElephantOrMammoth(ctx, el.x, el.y, el.facing, el.phase, el.isMammoth, el.scale)
+      }
+      // Program Drones
+      const progActive = Math.max(1, Math.min(this.drones.length, Math.round((1 + Math.abs(this.snapshot?.investorFlow.programTotalEok ?? 500) / 800) * this.density)))
+      for (let i = 0; i < progActive; i++) {
+        const d = this.drones[i]
+        drawProgramDrone(ctx, d.x, d.y, d.phase, d.scanning, 1)
+      }
+      // Eagles in sky
+      const eagleCount = Math.max(2, Math.min(this.eagles.length, Math.round((2 + Math.abs(this.snapshot?.investorFlow.foreignEok ?? 600) / 900) * this.density)))
+      for (let i = 0; i < eagleCount; i++) {
+        const e = this.eagles[i]
+        drawEagle(ctx, e.x, e.y, e.vx >= 0 ? 1 : -1, e.phase, e.scale)
+      }
+    }
+
+    ctx.restore()
+  }
+
+  private drawEnvironment(ctx: CanvasRenderingContext2D, phase: Exclude<TimePhaseOverride, 'auto'>): void {
+    // Sky gradient based on time phase
+    const sky = ctx.createLinearGradient(0, 0, 0, 420)
+    if (phase === 'night') {
+      sky.addColorStop(0, '#0b132b')
+      sky.addColorStop(0.6, '#1c2541')
+      sky.addColorStop(1, '#3a506b')
+    } else if (phase === 'afterhours') {
+      sky.addColorStop(0, '#4c1d95')
+      sky.addColorStop(0.5, '#db2777')
+      sky.addColorStop(1, '#fbbf24')
+    } else if (phase === 'premarket') {
+      sky.addColorStop(0, '#38bdf8')
+      sky.addColorStop(0.6, '#bae6fd')
+      sky.addColorStop(1, '#fef3c7')
+    } else {
+      // Golden warm safari afternoon (matching concept image)
+      sky.addColorStop(0, '#5b8fb9')
+      sky.addColorStop(0.45, '#f6b365')
+      sky.addColorStop(1, '#fde68a')
+    }
+    ctx.fillStyle = sky
+    ctx.fillRect(0, 0, WORLD_W, 430)
+
+    // Sun or Moon
+    if (phase === 'night') {
+      ctx.fillStyle = '#fef9c3'
+      ctx.beginPath()
+      ctx.arc(960, 175, 42, 0, Math.PI * 2)
+      ctx.fill()
+      // Stars
+      ctx.fillStyle = 'rgba(255,255,255,0.7)'
+      for (let i = 0; i < 40; i++) {
+        const sx = (i * 197) % WORLD_W
+        const sy = (i * 89) % 210
+        ctx.fillRect(sx, sy, 2.2, 2.2)
+      }
+    } else {
+      const sunGrad = ctx.createRadialGradient(960, 235, 10, 960, 235, 110)
+      sunGrad.addColorStop(0, '#fffbeb')
+      sunGrad.addColorStop(0.4, '#fde047')
+      sunGrad.addColorStop(1, 'rgba(253, 224, 71, 0)')
+      ctx.fillStyle = sunGrad
+      ctx.beginPath()
+      ctx.arc(960, 235, 110, 0, Math.PI * 2)
+      ctx.fill()
+    }
+
+    // Distant mountains
+    ctx.fillStyle = phase === 'night' ? '#1e293b' : '#7c6f82'
+    ctx.beginPath()
+    ctx.moveTo(0, 290)
+    ctx.lineTo(280, 210)
+    ctx.lineTo(540, 260)
+    ctx.lineTo(860, 195)
+    ctx.lineTo(1220, 255)
+    ctx.lineTo(1560, 185)
+    ctx.lineTo(WORLD_W, 250)
+    ctx.lineTo(WORLD_W, 380)
+    ctx.lineTo(0, 380)
+    ctx.closePath()
+    ctx.fill()
+
+    // Savanna ground gradient (high ground -> lush meadow -> valley)
+    const ground = ctx.createLinearGradient(0, 240, 0, WORLD_H)
+    if (phase === 'night') {
+      ground.addColorStop(0, '#1e3a2b')
+      ground.addColorStop(0.5, '#14532d')
+      ground.addColorStop(1, '#0f291e')
+    } else {
+      ground.addColorStop(0, '#a3b15b')
+      ground.addColorStop(0.3, '#84a948')
+      ground.addColorStop(0.65, '#65943c')
+      ground.addColorStop(1, '#4b782b')
+    }
+    ctx.fillStyle = ground
+    ctx.beginPath()
+    ctx.moveTo(0, 275)
+    ctx.quadraticCurveTo(480, 225, 960, 265)
+    ctx.quadraticCurveTo(1440, 220, WORLD_W, 270)
+    ctx.lineTo(WORLD_W, WORLD_H)
+    ctx.lineTo(0, WORLD_H)
+    ctx.closePath()
+    ctx.fill()
+
+    // Watering hole pond at bottom center
+    ctx.fillStyle = phase === 'night' ? '#1e3a8a' : '#38bdf8'
+    ctx.beginPath()
+    ctx.ellipse(960, 995, 235, 76, 0, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.strokeStyle = 'rgba(255,255,255,0.45)'
+    ctx.lineWidth = 3
+    ctx.beginPath()
+    ctx.ellipse(960, 995, 200 + Math.sin(this.worldClock * 2) * 8, 56, 0, 0, Math.PI * 2)
+    ctx.stroke()
+
+    // Swaying acacia trees
+    const sway = Math.sin(this.worldClock * 1.3) * 5
+    for (const [tx, ty, sc] of [
+      [120, 280, 1.15],
+      [1800, 275, 1.2],
+      [165, 620, 0.95],
+      [1760, 650, 1.0],
+      [620, 310, 0.72],
+      [1310, 305, 0.75],
+    ]) {
+      this.drawAcaciaTree(ctx, tx, ty, sc, sway, phase)
+    }
+  }
+
+  private drawAcaciaTree(
+    ctx: CanvasRenderingContext2D,
+    x: number,
+    y: number,
+    scale: number,
+    sway: number,
+    phase: string
+  ): void {
+    ctx.save()
+    ctx.translate(x, y)
+    ctx.scale(scale, scale)
+    ctx.strokeStyle = '#5c4033'
+    ctx.lineWidth = 10
+    ctx.lineCap = 'round'
+    ctx.beginPath()
+    ctx.moveTo(0, 40)
+    ctx.quadraticCurveTo(sway * 0.4, 0, sway, -38)
+    ctx.stroke()
+
+    ctx.fillStyle = phase === 'night' ? '#14532d' : '#3f6212'
+    ctx.beginPath()
+    ctx.ellipse(sway, -48, 58, 20, 0, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.fillStyle = phase === 'night' ? '#166534' : '#4d7c0f'
+    ctx.beginPath()
+    ctx.ellipse(sway - 12, -55, 42, 15, 0, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.restore()
+  }
+
+  private drawLandmarks(ctx: CanvasRenderingContext2D, phase: string): void {
+    // 1. Central Lion Rock
+    ctx.fillStyle = '#78716c'
+    ctx.beginPath()
+    ctx.ellipse(960, 620, 125, 34, 0, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.fillStyle = '#a8a29e'
+    ctx.beginPath()
+    ctx.ellipse(955, 610, 95, 22, 0, 0, Math.PI * 2)
+    ctx.fill()
+
+    // 2. Ant Colony Mound (개미굴)
+    ctx.fillStyle = '#92400e'
+    ctx.beginPath()
+    ctx.ellipse(ANT_COLONY.x, ANT_COLONY.y, 65, 26, 0, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.fillStyle = '#451a03'
+    ctx.beginPath()
+    ctx.ellipse(ANT_COLONY.x, ANT_COLONY.y + 4, 18, 9, 0, 0, Math.PI * 2)
+    ctx.fill()
+    this.drawSignpost(ctx, ANT_COLONY.x, ANT_COLONY.y - 46, '개인(개미굴)', '#fef08a', '#78350f')
+
+    // 3. Institution Ridge sign (기관)
+    this.drawSignpost(ctx, INSTITUTION_RIDGE.x, INSTITUTION_RIDGE.y - 48, '기관 · 연기금', '#dbeafe', '#1e3a8a')
+
+    // 4. Trade Stop Sanctuary (거래정지 보호구역)
+    ctx.save()
+    ctx.translate(TRADE_STOP_ZONE.x, TRADE_STOP_ZONE.y)
+    ctx.strokeStyle = '#f59e0b'
+    ctx.lineWidth = 4
+    ctx.setLineDash([12, 8])
+    ctx.beginPath()
+    ctx.roundRect(-95, -55, 190, 90, 14)
+    ctx.stroke()
+    ctx.setLineDash([])
+    this.drawSignpost(ctx, 0, 26, '⛔ 거래정지 보호구역', '#fef3c7', '#92400e')
+    ctx.restore()
+
+    // 5. Delisting Record Zone (상폐 기록 구역)
+    ctx.save()
+    ctx.translate(DELIST_ZONE.x, DELIST_ZONE.y)
+    this.drawSignpost(ctx, 0, 20, '📜 상폐 기록 구역', '#e2e8f0', '#334155')
+    ctx.restore()
+
+    // 6. Safari Camp Tent (bottom right)
+    ctx.save()
+    ctx.translate(1775, 1020)
+    ctx.fillStyle = '#e7d3b0'
+    ctx.beginPath()
+    ctx.moveTo(-55, 25)
+    ctx.lineTo(0, -35)
+    ctx.lineTo(55, 25)
+    ctx.closePath()
+    ctx.fill()
+    ctx.fillStyle = '#78350f'
+    ctx.beginPath()
+    ctx.moveTo(-14, 25)
+    ctx.lineTo(0, -5)
+    ctx.lineTo(14, 25)
+    ctx.closePath()
+    ctx.fill()
+    if (phase === 'night') {
+      ctx.fillStyle = 'rgba(251, 191, 36, 0.5)'
+      ctx.beginPath()
+      ctx.arc(-40, 22, 22, 0, Math.PI * 2)
+      ctx.fill()
+    }
+    ctx.restore()
+  }
+
+  private drawSignpost(
+    ctx: CanvasRenderingContext2D,
+    x: number,
+    y: number,
+    text: string,
+    bg: string,
+    fg: string
+  ): void {
+    ctx.save()
+    ctx.font = 'bold 13px "Noto Sans KR", sans-serif'
+    const w = ctx.measureText(text).width + 20
+    ctx.fillStyle = '#5c4033'
+    ctx.fillRect(x - 3, y, 6, 22)
+    ctx.fillStyle = bg
+    ctx.strokeStyle = fg
+    ctx.lineWidth = 2
+    ctx.beginPath()
+    ctx.roundRect(x - w / 2, y - 18, w, 26, 6)
+    ctx.fill()
+    ctx.stroke()
+    ctx.fillStyle = fg
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    ctx.fillText(text, x, y - 5)
+    ctx.restore()
+  }
+
+  private drawAnimalLabel(ctx: CanvasRenderingContext2D, a: AnimalAgent): void {
+    const rate = a.stock.changeRate
+    // 한국 증시 색상 기준: 상승 = 빨간색, 하락 = 파란색, 보합 = 회색
+    const badgeColor = a.stock.tradeStop
+      ? '#475569'
+      : rate > 0.05
+        ? '#e11d48'
+        : rate < -0.05
+          ? '#2563eb'
+          : '#475569'
+
+    const isWatch = this.watchlist.has(a.stock.code)
+    const rateStr = a.stock.tradeStop ? '정지' : `${rate > 0 ? '+' : ''}${rate.toFixed(2)}%`
+    const label = `${isWatch ? '★ ' : ''}${a.stock.name} ${rateStr}`
+
+    ctx.save()
+    ctx.font = '700 13px "Noto Sans KR", sans-serif'
+    const padX = 10
+    const w = ctx.measureText(label).width + padX * 2
+    const h = 24
+    const lx = a.x - w / 2
+    const ly = a.y + 24 * a.scale
+
+    ctx.fillStyle = badgeColor
+    ctx.beginPath()
+    ctx.roundRect(lx, ly, w, h, 12)
+    ctx.fill()
+    ctx.strokeStyle = a.stock.code === this.selectedCode ? '#fde047' : 'rgba(255,255,255,0.85)'
+    ctx.lineWidth = a.stock.code === this.selectedCode ? 2.5 : 1.4
+    ctx.stroke()
+
+    ctx.fillStyle = '#ffffff'
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    ctx.fillText(label, a.x, ly + h / 2 + 0.5)
+    ctx.restore()
+  }
+
+  dispose(): void {
+    cancelAnimationFrame(this.rafId)
+    window.removeEventListener('resize', this.handleResize)
+  }
+}

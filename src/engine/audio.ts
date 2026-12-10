@@ -1,0 +1,85 @@
+export type AudioChannel = 'music' | 'sfx'
+
+export interface AudioSettings {
+  muted: boolean
+  musicVolume: number // 0..100
+  sfxVolume: number // 0..100
+}
+
+export class SafariAudioManager {
+  private settings: AudioSettings
+  private unlocked = false
+  private bgm?: HTMLAudioElement
+  private ambience?: HTMLAudioElement
+  private effects = new Set<HTMLAudioElement>()
+  private lastEffectAt = new Map<string, number>()
+
+  constructor(settings: AudioSettings) {
+    this.settings = settings
+  }
+
+  unlock(): void {
+    if (this.unlocked) return
+    this.unlocked = true
+    this.startLoops()
+  }
+
+  configure(settings: AudioSettings): void {
+    this.settings = settings
+    if (this.bgm) {
+      this.bgm.volume = Math.max(0, Math.min(1, (settings.musicVolume / 100) * 0.45))
+      this.bgm.muted = settings.muted
+    }
+    if (this.ambience) {
+      this.ambience.volume = Math.max(0, Math.min(1, (settings.sfxVolume / 100) * 0.38))
+      this.ambience.muted = settings.muted
+    }
+    for (const fx of this.effects) {
+      fx.volume = Math.max(0, Math.min(1, (settings.sfxVolume / 100) * 0.7))
+      fx.muted = settings.muted
+    }
+  }
+
+  private startLoops(): void {
+    if (!this.bgm) {
+      const a = new Audio('/assets/music/safari_day.ogg')
+      a.loop = true
+      a.volume = Math.max(0, Math.min(1, (this.settings.musicVolume / 100) * 0.45))
+      a.muted = this.settings.muted
+      void a.play().catch(() => {})
+      this.bgm = a
+    }
+    if (!this.ambience) {
+      const b = new Audio('/assets/sfx/nature_ambience.ogg')
+      b.loop = true
+      b.volume = Math.max(0, Math.min(1, (this.settings.sfxVolume / 100) * 0.38))
+      b.muted = this.settings.muted
+      void b.play().catch(() => {})
+      this.ambience = b
+    }
+  }
+
+  playEffect(name: 'click' | 'ant_march' | 'lion' | 'eagle' | 'elephant' | 'drone' | 'market_open' | 'market_close'): void {
+    if (!this.unlocked || this.settings.muted || this.settings.sfxVolume <= 0) return
+    const now = performance.now()
+    const minGap = name === 'ant_march' ? 400 : name === 'click' ? 80 : 300
+    if (now - (this.lastEffectAt.get(name) ?? -Infinity) < minGap) return
+    this.lastEffectAt.set(name, now)
+
+    const audio = new Audio(`/assets/sfx/${name}.ogg`)
+    audio.volume = Math.max(0, Math.min(1, (this.settings.sfxVolume / 100) * 0.7))
+    audio.muted = this.settings.muted
+    this.effects.add(audio)
+    audio.addEventListener('ended', () => this.effects.delete(audio), { once: true })
+    void audio.play().catch(() => {
+      this.effects.delete(audio)
+    })
+  }
+
+  dispose(): void {
+    this.bgm?.pause()
+    this.ambience?.pause()
+    for (const fx of this.effects) fx.pause()
+    this.effects.clear()
+  }
+}
