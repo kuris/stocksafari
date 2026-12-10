@@ -10,6 +10,7 @@ import { TopBar } from './components/TopBar'
 import { getAnimalProfile } from './data/animals'
 import { createTestMarketSnapshot, type TestScenarioId } from './data/mockData'
 import { SafariAudioManager } from './engine/audio'
+import type { DialogueFrequency } from './engine/dialogueManager'
 import { getKstTimePhase, resolveWeather, SafariEngine } from './engine/safariEngine'
 import type {
   MarketSnapshot,
@@ -36,6 +37,7 @@ export const App: React.FC = () => {
   const [testScenario, setTestScenario] = useState<TestScenarioId>('bull')
   const [timeOverride, setTimeOverride] = useState<TimePhaseOverride>('auto')
   const [weatherOverride, setWeatherOverride] = useState<WeatherOverride>('auto')
+  const [dialogueFreq, setDialogueFreq] = useState<DialogueFrequency>('normal')
 
   const [selectedStock, setSelectedStock] = useState<StockItem | null>(null)
   const [searchQuery, setSearchQuery] = useState('')
@@ -133,11 +135,25 @@ export const App: React.FC = () => {
     engineRef.current?.setDensity(density)
   }, [density])
   useEffect(() => {
+    engineRef.current?.setDialogueFrequency(dialogueFreq)
+  }, [dialogueFreq])
+  useEffect(() => {
     engineRef.current?.setTimeOverride(timeOverride)
     engineRef.current?.setWeatherOverride(weatherOverride)
     const phase = getKstTimePhase(timeOverride)
     const weather = resolveWeather(weatherOverride, snapshot, phase)
-    audioRef.current?.setTimeTrack(phase === 'night' ? 'night' : 'day')
+    const rate = snapshot?.index.changeRate ?? 0
+    const bgmMood =
+      phase === 'night'
+        ? 'night'
+        : weather === 'rain' || rate <= -1.0
+          ? 'rain'
+          : weather === 'clear' && rate >= 1.0
+            ? 'bull'
+            : weather === 'cloudy' || weather === 'foggy'
+              ? 'cloudy'
+              : 'day'
+    audioRef.current?.setTimeTrack(bgmMood)
     audioRef.current?.setAmbienceKind(
       weather === 'rain'
         ? 'rain'
@@ -306,6 +322,8 @@ export const App: React.FC = () => {
           onTogglePause={() => setPaused((p) => !p)}
           speed={speed}
           onChangeSpeed={setSpeed}
+          dialogueFreq={dialogueFreq}
+          onToggleDialogue={() => setDialogueFreq((f) => (f === 'off' ? 'normal' : 'off'))}
           uiHidden={uiHidden}
           onToggleUiHidden={() => setUiHidden((u) => !u)}
           onZoomIn={() => engineRef.current?.zoomBy(1.2)}
@@ -374,6 +392,8 @@ export const App: React.FC = () => {
         onChangeTimeOverride={setTimeOverride}
         weatherOverride={weatherOverride}
         onChangeWeatherOverride={setWeatherOverride}
+        dialogueFreq={dialogueFreq}
+        onChangeDialogueFreq={setDialogueFreq}
         density={density}
         onChangeDensity={setDensity}
         speed={speed}

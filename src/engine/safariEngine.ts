@@ -15,6 +15,7 @@ import {
   drawMarketMoodMascot,
   drawProgramDrone,
 } from './animalRenderer'
+import { DialogueManager, type DialogueFrequency } from './dialogueManager'
 import { SpriteLoader } from './spriteLoader'
 
 export const WORLD_W = 1920
@@ -57,8 +58,8 @@ export function resolveWeather(
 ): Exclude<WeatherOverride, 'auto'> {
   if (override !== 'auto') return override
   const rate = snap?.index.changeRate ?? 0
-  if (rate <= -1.5) return 'rain'
-  if (rate <= -0.3) return 'cloudy'
+  if (rate <= -1.0) return 'rain'
+  if (rate <= -0.25) return 'cloudy'
   if (phase === 'premarket') return 'foggy'
   const totalVol = snap?.stocks.reduce((acc, s) => acc + s.tradingValueEok, 0) ?? 0
   if (totalVol > 45000 || Math.abs(rate) >= 2.2) return 'windy'
@@ -158,6 +159,7 @@ export class SafariEngine {
   private ctx: CanvasRenderingContext2D
   private opts: SafariEngineOptions
   private sprites = new SpriteLoader()
+  private dialogues = new DialogueManager()
 
   private snapshot: MarketSnapshot | null = null
   private animals: AnimalAgent[] = []
@@ -357,6 +359,10 @@ export class SafariEngine {
 
   setWeatherOverride(v: WeatherOverride): void {
     this.weatherOverride = v
+  }
+
+  setDialogueFrequency(freq: DialogueFrequency): void {
+    this.dialogues.setFrequency(freq)
   }
 
   setObservation(target: ObservationTarget): void {
@@ -730,6 +736,8 @@ export class SafariEngine {
     this.camX = clampedLive.x
     this.camY = clampedLive.y
     this.camZoom = clampedLive.zoom
+
+    this.dialogues.update(dt, this.animals, this.snapshot, phase)
   }
 
   private render(): void {
@@ -906,8 +914,81 @@ export class SafariEngine {
       }
     }
 
+    // Speech bubbles above animals
+    this.drawSpeechBubbles(ctx)
+
     // Foreground Weather Effects (Rain, Windy Leaves, Fog)
     this.drawWeatherForeground(ctx, phase)
+
+    ctx.restore()
+  }
+
+  private drawSpeechBubbles(ctx: CanvasRenderingContext2D): void {
+    const bubbles = this.dialogues.getBubbles()
+    if (bubbles.length === 0) return
+
+    const animalByCode = new Map(this.animals.map((a) => [a.stock.code, a]))
+    ctx.save()
+    ctx.font = '600 12px "Noto Sans KR", sans-serif'
+
+    for (const b of bubbles) {
+      const a = animalByCode.get(b.code)
+      if (!a) continue
+
+      const fadeIn = Math.min(1, b.elapsed / 0.25)
+      const fadeOut = Math.min(1, Math.max(0, (b.duration - b.elapsed) / 0.45))
+      const alpha = Math.min(fadeIn, fadeOut)
+      if (alpha <= 0.02) continue
+
+      // Word-wrap text into lines up to 175px wide
+      const maxW = 175
+      const words = b.text.split(' ')
+      const lines: string[] = []
+      let cur = ''
+      for (const w of words) {
+        const test = cur ? `${cur} ${w}` : w
+        if (ctx.measureText(test).width > maxW && cur) {
+          lines.push(cur)
+          cur = w
+        } else {
+          cur = test
+        }
+      }
+      if (cur) lines.push(cur)
+
+      const lineH = 16
+      const textW = Math.max(...lines.map((l) => ctx.measureText(l).width), 60)
+      const boxW = textW + 20
+      const boxH = lines.length * lineH + 14
+      const floatUp = (1 - fadeIn) * 6
+      const bx = Math.max(boxW / 2 + 16, Math.min(WORLD_W - boxW / 2 - 16, a.x))
+      const by = a.y - 68 * a.scale - floatUp
+
+      ctx.globalAlpha = alpha
+      ctx.fillStyle = b.isEdu ? 'rgba(236, 253, 245, 0.96)' : 'rgba(255, 251, 235, 0.96)'
+      ctx.strokeStyle = b.isEdu ? '#10b981' : '#d97706'
+      ctx.lineWidth = 1.8
+
+      ctx.beginPath()
+      ctx.roundRect(bx - boxW / 2, by - boxH, boxW, boxH, 12)
+      ctx.fill()
+      ctx.stroke()
+
+      // Pointer tail
+      ctx.beginPath()
+      ctx.moveTo(bx - 6, by)
+      ctx.lineTo(bx, by + 7)
+      ctx.lineTo(bx + 6, by)
+      ctx.closePath()
+      ctx.fill()
+
+      ctx.fillStyle = '#1e293b'
+      ctx.textAlign = 'center'
+      ctx.textBaseline = 'middle'
+      lines.forEach((line, idx) => {
+        ctx.fillText(line, bx, by - boxH + 7 + lineH * (idx + 0.5))
+      })
+    }
 
     ctx.restore()
   }

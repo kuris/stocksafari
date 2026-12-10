@@ -1,5 +1,6 @@
 import React from 'react'
-import { Pause, Play, RotateCcw, ZoomIn, ZoomOut, Compass, EyeOff, Eye } from 'lucide-react'
+import { Pause, Play, RotateCcw, ZoomIn, ZoomOut, Compass, EyeOff, Eye, MessageCircle } from 'lucide-react'
+import type { DialogueFrequency } from '../engine/dialogueManager'
 import type { ObservationTarget } from '../types/market'
 
 interface ObservationControlsProps {
@@ -11,6 +12,8 @@ interface ObservationControlsProps {
   onTogglePause: () => void
   speed: number
   onChangeSpeed: (s: number) => void
+  dialogueFreq: DialogueFrequency
+  onToggleDialogue: () => void
   uiHidden: boolean
   onToggleUiHidden: () => void
   onZoomIn: () => void
@@ -27,6 +30,8 @@ export const ObservationControls: React.FC<ObservationControlsProps> = ({
   onTogglePause,
   speed,
   onChangeSpeed,
+  dialogueFreq,
+  onToggleDialogue,
   uiHidden,
   onToggleUiHidden,
   onZoomIn,
@@ -89,6 +94,13 @@ export const ObservationControls: React.FC<ObservationControlsProps> = ({
           title="애니메이션 속도"
         >
           {speed}x
+        </button>
+        <button
+          className={`obs-btn ${dialogueFreq !== 'off' ? 'active' : ''}`}
+          onClick={onToggleDialogue}
+          title="동물 자동 대사 켜기/끄기"
+        >
+          <MessageCircle size={13} /> 대사
         </button>
         <button className="obs-btn icon" onClick={onZoomIn} title="확대">
           <ZoomIn size={14} />

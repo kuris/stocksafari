@@ -36,6 +36,36 @@ pipeline.TRACKS = [
             "tranquil starry safari night, cozy peaceful campfire ambience, slow gentle tempo"
         ),
     },
+    {
+        "id": "safari_bull",
+        "out": "public/assets/music/safari_bull.ogg",
+        "seed": 202613,
+        "style": (
+            "pure instrumental, no vocals, no singing, no speech, "
+            "bright uplifting acoustic guitar, cheerful marimba, playful wooden flute and light percussion, "
+            "sunny joyful safari adventure, optimistic upbeat Animal Crossing style, warm happy major key"
+        ),
+    },
+    {
+        "id": "safari_rain",
+        "out": "public/assets/music/safari_rain.ogg",
+        "seed": 202614,
+        "style": (
+            "pure instrumental, no vocals, no singing, no speech, "
+            "melancholic solo piano, warm expressive cello, gentle rainy day lo-fi acoustic mood, "
+            "bittersweet nostalgic minor key, soft slow comforting rain theme, emotional nature documentary"
+        ),
+    },
+    {
+        "id": "safari_cloudy",
+        "out": "public/assets/music/safari_cloudy.ogg",
+        "seed": 202615,
+        "style": (
+            "pure instrumental, no vocals, no singing, no speech, "
+            "dreamy soft Rhodes electric piano, mellow oboe and warm ambient pads, "
+            "quiet overcast afternoon in the meadow, calm contemplative neutral mood, gentle slow waltz"
+        ),
+    },
 ]
 
 

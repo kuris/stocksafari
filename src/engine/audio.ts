@@ -6,10 +6,12 @@ export interface AudioSettings {
   sfxVolume: number // 0..100
 }
 
+export type BgmMood = 'day' | 'night' | 'bull' | 'rain' | 'cloudy'
+
 export class SafariAudioManager {
   private settings: AudioSettings
   private unlocked = false
-  private bgmTrack: 'day' | 'night' = 'day'
+  private bgmTrack: BgmMood = 'day'
   private ambienceKind: 'nature' | 'rain' | 'wind' | 'night' = 'nature'
   private bgm?: HTMLAudioElement
   private ambience?: HTMLAudioElement
@@ -26,7 +28,7 @@ export class SafariAudioManager {
     this.startLoops()
   }
 
-  setTimeTrack(track: 'day' | 'night'): void {
+  setTimeTrack(track: BgmMood): void {
     if (this.bgmTrack === track) return
     this.bgmTrack = track
     if (!this.unlocked || !this.bgm) return
@@ -62,9 +64,14 @@ export class SafariAudioManager {
 
   private startLoops(): void {
     if (!this.bgm) {
-      const a = new Audio(
-        this.bgmTrack === 'night' ? '/assets/music/safari_night.ogg' : '/assets/music/safari_day.ogg'
-      )
+      const bgmMap: Record<BgmMood, string> = {
+        day: '/assets/music/safari_day.ogg',
+        night: '/assets/music/safari_night.ogg',
+        bull: '/assets/music/safari_bull.ogg',
+        rain: '/assets/music/safari_rain.ogg',
+        cloudy: '/assets/music/safari_cloudy.ogg',
+      }
+      const a = new Audio(bgmMap[this.bgmTrack] ?? '/assets/music/safari_day.ogg')
       a.loop = true
       a.volume = Math.max(0, Math.min(1, (this.settings.musicVolume / 100) * 0.45))
       a.muted = this.settings.muted

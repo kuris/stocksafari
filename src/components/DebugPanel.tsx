@@ -1,6 +1,7 @@
 import React from 'react'
 import { X, Bug } from 'lucide-react'
 import { TEST_SCENARIOS, type TestScenarioId } from '../data/mockData'
+import type { DialogueFrequency } from '../engine/dialogueManager'
 import type { MarketSnapshot, TimePhaseOverride, WeatherOverride } from '../types/market'
 
 interface DebugPanelProps {
@@ -14,6 +15,8 @@ interface DebugPanelProps {
   onChangeTimeOverride: (t: TimePhaseOverride) => void
   weatherOverride: WeatherOverride
   onChangeWeatherOverride: (w: WeatherOverride) => void
+  dialogueFreq: DialogueFrequency
+  onChangeDialogueFreq: (f: DialogueFrequency) => void
   density: number
   onChangeDensity: (d: number) => void
   speed: number
@@ -37,6 +40,8 @@ export const DebugPanel: React.FC<DebugPanelProps> = ({
   onChangeTimeOverride,
   weatherOverride,
   onChangeWeatherOverride,
+  dialogueFreq,
+  onChangeDialogueFreq,
   density,
   onChangeDensity,
   speed,
@@ -135,6 +140,28 @@ export const DebugPanel: React.FC<DebugPanelProps> = ({
                 key={k}
                 className={weatherOverride === k ? 'chip active' : 'chip'}
                 onClick={() => onChangeWeatherOverride(k)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="debug-section">
+          <div className="debug-label">💬 동물 자동 대사 빈도</div>
+          <div className="chip-grid">
+            {(
+              [
+                ['off', '끄기'],
+                ['low', '낮음'],
+                ['normal', '보통'],
+                ['high', '자주'],
+              ] as Array<[DialogueFrequency, string]>
+            ).map(([k, label]) => (
+              <button
+                key={k}
+                className={dialogueFreq === k ? 'chip active' : 'chip'}
+                onClick={() => onChangeDialogueFreq(k)}
               >
                 {label}
               </button>

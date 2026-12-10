@@ -154,43 +154,4 @@ render_ogg(
     af="lowpass=f=2800,highpass=f=180,loudnorm=I=-22:TP=-2:LRA=5",
 )
 
-# 10. safari_day.ogg: 평화로운 칼림바 & 어쿠스틱 마림바 16초 루프 BGM (C major pentatonic)
-NOTES = [
-    (0.0, 523.25), (0.5, 659.25), (1.0, 783.99), (1.5, 659.25),
-    (2.0, 880.00), (2.5, 783.99), (3.0, 659.25), (3.5, 587.33),
-    (4.0, 523.25), (4.5, 587.33), (5.0, 659.25), (5.5, 783.99),
-    (6.0, 659.25), (6.5, 523.25), (7.0, 392.00), (7.5, 523.25),
-    (8.0, 659.25), (8.5, 783.99), (9.0, 1046.50), (9.5, 880.00),
-    (10.0, 783.99), (10.5, 659.25), (11.0, 587.33), (11.5, 659.25),
-    (12.0, 523.25), (12.5, 659.25), (13.0, 783.99), (13.5, 587.33),
-    (14.0, 523.25), (14.5, 392.00), (15.0, 440.00), (15.5, 523.25),
-]
-BASS = [
-    (0.0, 130.81), (2.0, 174.61), (4.0, 130.81), (6.0, 196.00),
-    (8.0, 220.00), (10.0, 174.61), (12.0, 130.81), (14.0, 196.00),
-]
-
-
-def bgm_fn(t: float) -> float:
-    s = 0.0
-    for st, freq in NOTES:
-        if st <= t < st + 0.85:
-            dt = t - st
-            e = min(1.0, dt * 40.0) * math.exp(-4.2 * dt)
-            s += 0.16 * (tone(freq, t) + 0.25 * tone(freq * 2, t)) * e
-    for st, freq in BASS:
-        if st <= t < st + 1.95:
-            dt = t - st
-            e = min(1.0, dt * 15.0) * math.exp(-1.4 * dt)
-            s += 0.14 * (tone(freq, t) + 0.3 * tone(freq * 2, t)) * e
-    return s
-
-
-render_ogg(
-    MUSIC_OUT / "safari_day.ogg",
-    16.0,
-    bgm_fn,
-    af="lowpass=f=3200,highpass=f=80,loudnorm=I=-20:TP=-2:LRA=6",
-)
-
-print("Generated all Stock Safari audio assets successfully!")
+print("Generated all Stock Safari SFX and ambience assets successfully!")
