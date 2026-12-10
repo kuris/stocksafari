@@ -782,3 +782,10 @@ html, body, #root {
     font-size: 11px;
   }
 }
+
+/* Manager controls appear only for an authorized session (or after public release). */
+.forest-feed-panel{position:absolute;z-index:30;top:calc(100% + .45rem);right:.55rem;width:min(22rem,calc(100vw - 1.1rem));padding:1rem;border-radius:12px;background:#183529;color:#f7f3db;border:1px solid #73957a;box-shadow:0 8px 22px #0009;white-space:normal}
+.forest-feed-panel p{margin:.55rem 0;line-height:1.55}
+.forest-feed-panel a{color:#ffdf91;text-decoration:underline}
+.forest-feed-panel form{display:inline-block;margin-left:.7rem}
+.forest-feed-close{float:right}

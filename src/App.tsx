@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { Analytics } from '@vercel/analytics/react'
+import { useForestSupport } from './useForestSupport'
 import { AdBanner } from './components/AdBanner'
 import { DebugPanel } from './components/DebugPanel'
 import { GlossaryModal } from './components/GlossaryModal'
@@ -27,6 +28,7 @@ const WATCHLIST_KEY = 'stocksafari_watchlist_v1'
 const AUDIO_KEY = 'stocksafari_audio_v1'
 
 export const App: React.FC = () => {
+  const forestSupport = useForestSupport()
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
   const engineRef = useRef<SafariEngine | null>(null)
   const audioRef = useRef<SafariAudioManager | null>(null)
@@ -276,6 +278,7 @@ export const App: React.FC = () => {
 
         {!uiHidden && (
           <NewsTickerBar
+            forestSupport={forestSupport}
             snapshot={snapshot}
             phase={getKstTimePhase(timeOverride)}
             weather={resolveWeather(weatherOverride, snapshot, getKstTimePhase(timeOverride))}
@@ -341,7 +344,7 @@ export const App: React.FC = () => {
         />
       </main>
 
-      {!uiHidden && <AdBanner slotName="safari-main-bottom" variant="bottom" />}
+      {!uiHidden && forestSupport && !forestSupport.active && <AdBanner slotName="safari-main-bottom" variant="bottom" />}
 
       {watchlistOpen && snapshot && (
         <div className="modal-backdrop" onClick={() => setWatchlistOpen(false)}>
