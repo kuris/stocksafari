@@ -1,6 +1,6 @@
 import type { VercelRequest,VercelResponse } from '@vercel/node'
 import { digest,emailKey,isAdmin,open,random,releaseArmed,seal,validEmail } from './forest-core.js'
-import { db,settings } from './forest-db.js'
+import { db,readyDb,settings } from './forest-db.js'
 
 const sessions='__Host-forest-session', flowCookie='__Host-forest-oauth'
 export function config(){
@@ -39,7 +39,7 @@ export async function finish(req:VercelRequest,res:VercelResponse,cfg:NonNullabl
   const s=await settings()
   if(!s.loginOpen||s.testMode)return res.status(403).send('접근 권한이 없습니다.')
  }
- const live=db(), id=random(), hash=digest(id)
+ const live=await readyDb(), id=random(), hash=digest(id)
  await live.begin(async sql=>{
   await sql`insert into stock_forest.members(sub,email) values(${user.id!},${email}) on conflict(sub) do update set email=excluded.email`
   await sql`delete from stock_forest.sessions where sub=${user.id!} and expires_at<=now()`
@@ -52,7 +52,7 @@ export function hasSession(req:VercelRequest) { return /^[\w-]{43}$/.test(cookie
 export async function account(req:VercelRequest) {
  if(!hasSession(req))return null
  const hash=digest(cookie(req,sessions))
- const [row]=await db()`select m.email from stock_forest.sessions s join stock_forest.members m on s.sub=m.sub where s.hash=${hash} and s.expires_at>now()`
+ const [row]=await (await readyDb())`select m.email from stock_forest.sessions s join stock_forest.members m on s.sub=m.sub where s.hash=${hash} and s.expires_at>now()`
  return row&&typeof row.email==='string'?{ email:row.email,hash,admin:isAdmin(row.email)}:null
 }
 export function csrfFor(hash:string,cfg:NonNullable<ReturnType<typeof config>>) { return seal(hash,cfg.key) }
