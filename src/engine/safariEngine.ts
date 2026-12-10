@@ -1417,17 +1417,7 @@ export class SafariEngine {
   }
 
   private drawLandmarks(ctx: CanvasRenderingContext2D, phase: string): void {
-    // 1. Central Lion Rock
-    ctx.fillStyle = '#78716c'
-    ctx.beginPath()
-    ctx.ellipse(960, 620, 125, 34, 0, 0, Math.PI * 2)
-    ctx.fill()
-    ctx.fillStyle = '#a8a29e'
-    ctx.beginPath()
-    ctx.ellipse(955, 610, 95, 22, 0, 0, Math.PI * 2)
-    ctx.fill()
-
-    // 2. Ant Colony Mound (개미굴)
+    // 1. Ant Colony Mound (개미굴)
     const anthillImg = this.sprites.get('env:anthill')
     if (anthillImg) {
       this.drawSpriteAnimated(ctx, anthillImg, ANT_COLONY.x, ANT_COLONY.y + 24, 88, 1, 0, 'idle', false, false)
