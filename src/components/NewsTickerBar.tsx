@@ -64,11 +64,12 @@ export const NewsTickerBar: React.FC<NewsTickerBarProps> = ({ snapshot, phase, w
           <SkipForward size={12} />
         </button>
         <button
-          className={`ticker-btn ${ttsOn ? 'active' : ''}`}
+          className={`ticker-btn ticker-tts ${ttsOn ? 'active' : ''}`}
           onClick={toggleTts}
           title={ttsOn ? '음성 내레이션 끄기' : '음성 내레이션 켜기 (한국어 TTS)'}
         >
           {ttsOn ? <Volume2 size={12} /> : <VolumeX size={12} />}
+          <span>{ttsOn ? '음성 ON' : '음성'}</span>
         </button>
       </div>
     </div>
