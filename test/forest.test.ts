@@ -5,7 +5,7 @@ import {checkedDate,expires,isAdmin,open,seal,purchaseUrl} from '../lib/forest-c
 import {parseLedger} from '../lib/forest-orders'
 import {renderForestAdmin,renderForestLogin} from '../lib/forest-admin-ui'
 import forest from '../api/forest'
-import {begin,config} from '../lib/forest-auth'
+import {begin,completeForestLogin,config} from '../lib/forest-auth'
 
 test('기간은 정확히 30/365일, KST 만료일 유효성 및 구매 도메인 확인',()=>{
  const start=new Date('2026-12-11T00:00:00Z')
@@ -60,4 +60,16 @@ test('공개 게스트에게는 메뉴가 없고, API·POST·가짜 OAuth 콜백
  assert.equal(redir.code,303)
  assert.equal(new URL(redir.url).searchParams.get('redirect_to'),'https://stock.chatgpts.kr/auth/callback')
  assert.match(String(l.headers['Set-Cookie']),/HttpOnly/)
+})
+
+test('Google 복귀 응답은 세션 쿠키 하나를 먼저 저장하고 같은 사이트의 관리사무소로 이동',()=>{
+ const response={h:new Map<string,string>(),code:0,setHeader(key:string,v:string){this.h.set(key,v)},status(n:number){this.code=n;return this},send(s:string){return s}}
+ const secret='x'.repeat(43)
+ const html=String(completeForestLogin(response as never,secret,true))
+ const cookie=response.h.get('Set-Cookie')
+ assert.equal(response.code,200)
+ assert.equal(typeof cookie,'string')
+ assert.match(cookie!,/^__Host-forest-session=[\w-]{43}; Path=\/; Secure; HttpOnly; SameSite=Lax; Max-Age=28800$/)
+ assert.doesNotMatch(html,new RegExp(secret))
+ assert.match(html,/href="\/admin\?from=google"/)
 })

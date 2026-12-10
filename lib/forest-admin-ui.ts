@@ -44,10 +44,10 @@ const translate = (v: unknown) => typeof v === 'string' ? escape(labelText(v) ??
 const actionLabels: Record<string,string> = {settings:'공개 설정',grant:'후원권 부여',revoke:'후원권 회수',expiry:'만료일 수정',request:'영입 신청 검토',notice:'공지 등록', 'notice-delete':'공지 삭제',reconcile:'결제 재확인',login:'관리자 로그인',logout:'관리자 로그아웃'}
 const button = (label: string, cls='') => `<button type="submit" class="${cls}">${label}</button>`
 
-export function renderForestLogin(): string {
+export function renderForestLogin(afterGoogle = false): string {
   return page(`<main class="wrap"><section class="login">
     <div class="kicker">증권의 숲 · 관리자 전용</div><h1>증권의 숲 관리사무소</h1>
-    <p class="muted">등록된 관리자 Google 계정으로 로그인하세요.</p>
+    <p class="muted">${afterGoogle?'Google에서 돌아왔지만 이 브라우저에서 세션을 확인할 수 없어요. 같은 브라우저 탭에서 로그인 버튼을 다시 눌러 주세요.':'등록된 관리자 Google 계정으로 로그인하세요.'}</p>
     <p><a class="button" href="/api/forest?action=login">Google로 관리자 로그인</a></p>
     <a href="/">증권의 숲으로 돌아가기</a></section></main>`)
 }

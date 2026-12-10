@@ -104,7 +104,7 @@ export default async function handler(req:VercelRequest,res:VercelResponse) {
   if(req.method==='GET'){
    if(action!=='admin')return fail(res)
    res.setHeader('Content-Type','text/html; charset=utf-8')
-   if(!who)return res.status(401).send(renderForestLogin())
+   if(!who)return res.status(401).send(renderForestLogin(req.query.from==='google'))
    if(!who.admin)return fail(res)
    return await dashboard(who,cfg,req,res)
   }

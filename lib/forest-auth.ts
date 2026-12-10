@@ -45,8 +45,14 @@ export async function finish(req:VercelRequest,res:VercelResponse,cfg:NonNullabl
   await sql`delete from stock_forest.sessions where sub=${user.id!} and expires_at<=now()`
   await sql`insert into stock_forest.sessions(hash,sub,expires_at) values(${hash},${user.id!},now()+interval '8 hours')`
  })
- res.setHeader('Set-Cookie',[setCookie(flowCookie,'',0),setCookie(sessions,id,28800)])
- return res.redirect(303,f.admin?'/admin':'/')
+ return completeForestLogin(res,id,f.admin)
+}
+// Commit the first-party session before leaving the cross-site OAuth callback.
+export function completeForestLogin(res:VercelResponse,id:string,admin:boolean) {
+ const dest=admin?'/admin?from=google':'/'
+ res.setHeader('Set-Cookie',setCookie(sessions,id,28800))
+ res.setHeader('Content-Type','text/html; charset=utf-8')
+ return res.status(200).send('<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="refresh" content="1;url='+dest+'"><title>증권의 숲 로그인 완료</title></head><body style="font-family:system-ui;padding:2rem"><h1>Google 로그인을 완료했어요</h1><p><a href="'+dest+'">'+(admin?'관리사무소 열기':'증권의 숲 열기')+'</a></p></body></html>')
 }
 export function hasSession(req:VercelRequest) { return /^[\w-]{43}$/.test(cookie(req,sessions)) }
 export async function account(req:VercelRequest) {
