@@ -12,6 +12,7 @@
   "dependencies": {
     "@vercel/analytics": "^2.0.1",
     "lucide-react": "^0.511.0",
+    "postgres": "4.3.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0"
   },

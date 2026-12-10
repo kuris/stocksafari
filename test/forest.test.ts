@@ -1,0 +1,63 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
+import {checkedDate,expires,isAdmin,open,seal,purchaseUrl} from '../lib/forest-core'
+import {parseLedger} from '../lib/forest-orders'
+import {renderForestAdmin,renderForestLogin} from '../lib/forest-admin-ui'
+import forest from '../api/forest'
+import {begin,config} from '../lib/forest-auth'
+
+test('기간은 정확히 30/365일, KST 만료일 유효성 및 구매 도메인 확인',()=>{
+ const start=new Date('2026-12-11T00:00:00Z')
+ assert.equal((+expires(start,'monthly')-+start)/86400000,30)
+ assert.equal((+expires(start,'annual')-+start)/86400000,365)
+ assert.equal(checkedDate('2027-02-29'),null)
+ assert.equal(checkedDate('2027-03-02')?.toISOString(),'2027-03-02T15:00:00.000Z')
+ assert.ok(purchaseUrl('https://litt.ly/chatgpts/sale/z-test'))
+ assert.equal(purchaseUrl('https://litt.ly.evil.test/chatgpts/sale/abc'),null)
+})
+test('관리자 allowlist는 전체 이메일 일치, OAuth 서명 변조 차단',()=>{
+ process.env.FOREST_ADMIN_EMAILS=' owner@example.test '
+ assert.ok(isAdmin('Owner@example.test'))
+ assert.ok(!isAdmin('owner@example.test.attacker.test'))
+ const token=seal({x:1},'secret');assert.deepEqual(open(token,'secret'),{x:1})
+ assert.equal(open('A'+token,'secret'),null)
+})
+test('리틀리 결제, 중복 행, 환불 우선 및 금액 충돌',()=>{
+ const head=['주문번호(주문일시)','분류','이메일','상품명','총 결제 금액','상태','비고']
+ const cfg={header:'상태',paid:'결제완료',refunded:'결제취소',category:'재능',start:Date.parse('2026-12-11T00:00:00+09:00')}
+ const a=['123456789123 (2026-12-11 10:05)','재능','owner@example.test','월간 사료 후원권 (30일)','1,000원','결제완료','희망 종목: 카카오']
+ const now=Date.parse('2026-12-11T02:00:00Z')
+ assert.equal(parseLedger([head,a,a],cfg,now).length,1)
+ assert.equal(parseLedger([head,a,{...a,length:7}],cfg,now)[0].status,'paid')
+ assert.equal(parseLedger([head,a,a.map((x,i)=>i===5?'결제취소':x)],cfg,now)[0].status,'refunded')
+ assert.equal(parseLedger([head,a,a.map((x,i)=>i===4?'999':x)],cfg,now)[0].status,'held')
+ assert.throws(()=>parseLedger([head.slice(0,-2),a],cfg,now))
+})
+test('관리자 HTML은 광고를 로드하지 않고 외부 입력을 이스케이프',()=>{
+ const h=renderForestAdmin({account:{email:'<script>test</script>'},csrf:'check',settings:{},metrics:{ads:{},traffic:{}}})
+ assert.match(h,/증권의 숲 관리사무소/);assert.match(h,/미연동/)
+ assert.doesNotMatch(h+renderForestLogin(),/<script|adsbygoogle|https:\/\/pagead/)
+ assert.doesNotMatch(readFileSync('index.html','utf8'),/adsbygoogle.js/)
+ assert.match(readFileSync('src/App.tsx','utf8'),/safari-main-bottom/)
+})
+test('공개 게스트에게는 메뉴가 없고, API·POST·가짜 OAuth 콜백은 차단',async()=>{
+ Object.assign(process.env,{FOREST_ORIGIN:'https://stock.chatgpts.kr',FOREST_SUPABASE_URL:'https://test.supabase.co',FOREST_SUPABASE_PUBLISHABLE_KEY:'test',FOREST_SIGNING_KEY:'a'.repeat(64),FOREST_ADMIN_EMAILS:'owner@example.test',FOREST_DATABASE_URL:'postgres://unused:invalid@127.0.0.1/test'})
+ delete process.env.FOREST_PUBLIC_RELEASE
+ const call=async(action:string,method='GET',extra={})=>{
+  const rsp={code:0,headers:{} as Record<string,unknown>,body:null as unknown,status(c:number){this.code=c;return this},setHeader(k:string,v:unknown){this.headers[k]=v;return this},send(v:unknown){this.body=v;return this},json(v:unknown){this.body=v;return this},redirect(c:number,u:string){this.code=c;this.body=u;return this}}
+  await forest({method,query:{action,...extra},headers:{host:'stock.chatgpts.kr'}} as never,rsp as never)
+  return rsp
+ }
+ assert.deepEqual((await call('status')).body,{active:false})
+ const a=await call('admin')
+ assert.equal(a.code,401);assert.match(String(a.body),/Google/)
+ assert.equal((await call('admin','POST')).code,403)
+ assert.equal((await call('callback','GET',{code:'fake'})).code,403)
+ assert.equal((await call('login','GET',{from:'public'})).code,403)
+ const l={headers:{} as Record<string,unknown>,setHeader(k:string,v:unknown){this.headers[k]=v},redirect(code:number,url:string){return {code,url}}}
+ const redir=begin({query:{}} as never,l as never,config()!) as unknown as {code:number;url:string}
+ assert.equal(redir.code,303)
+ assert.equal(new URL(redir.url).searchParams.get('redirect_to'),'https://stock.chatgpts.kr/auth/callback')
+ assert.match(String(l.headers['Set-Cookie']),/HttpOnly/)
+})
