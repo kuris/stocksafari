@@ -11,6 +11,13 @@ const SPECIES_TO_FILE: Partial<Record<AnimalSpecies, string>> = {
   bison: 'buffalo',
   crane: 'crane',
   gazelle: 'antelope',
+  owl: 'owl',
+  deer: 'deer',
+  hippo: 'hippo',
+  giraffe: 'giraffe',
+  zebra: 'zebra',
+  flamingo: 'flamingo',
+  panda: 'panda',
 }
 
 export class SpriteLoader {

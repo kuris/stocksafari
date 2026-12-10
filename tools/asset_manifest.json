@@ -253,6 +253,76 @@
       "seed": 4010,
       "prompt": "Adorable stylized golden-tan gazelle antelope character with small curved horns, full body, trotting pose, side three-quarter view facing right, cute rounded proportions, beautiful handcrafted clay texture, cozy miniature safari simulation game asset, soft natural lighting, expressive friendly eyes, isolated on pure white background, no text, no logo, no scenery"
     },
+    {
+      "id": "owl",
+      "out": "tools/raw/owl.png",
+      "webp": "public/assets/animals/owl.webp",
+      "cutout": "flood_bg",
+      "width": 512,
+      "height": 512,
+      "seed": 4011,
+      "prompt": "Adorable stylized brown owl character with big round eyes, full body, standing pose, side three-quarter view facing right, cute rounded proportions, beautiful handcrafted clay texture, cozy miniature safari simulation game asset, soft natural lighting, expressive friendly eyes, isolated on pure white background, no text, no logo, no scenery"
+    },
+    {
+      "id": "deer",
+      "out": "tools/raw/deer.png",
+      "webp": "public/assets/animals/deer.webp",
+      "cutout": "flood_bg",
+      "width": 512,
+      "height": 512,
+      "seed": 4012,
+      "prompt": "Adorable stylized warm brown spotted deer stag character with small antlers, full body, walking pose, side three-quarter view facing right, cute rounded proportions, beautiful handcrafted clay texture, cozy miniature safari simulation game asset, soft natural lighting, expressive friendly eyes, isolated on pure white background, no text, no logo, no scenery"
+    },
+    {
+      "id": "hippo",
+      "out": "tools/raw/hippo.png",
+      "webp": "public/assets/animals/hippo.webp",
+      "cutout": "flood_bg",
+      "width": 512,
+      "height": 512,
+      "seed": 4013,
+      "prompt": "Adorable stylized cute lavender-gray hippopotamus character, full body, walking pose, side three-quarter view facing right, cute rounded chubby proportions, beautiful handcrafted clay texture, cozy miniature safari simulation game asset, soft natural lighting, expressive friendly eyes, isolated on pure white background, no text, no logo, no scenery"
+    },
+    {
+      "id": "giraffe",
+      "out": "tools/raw/giraffe.png",
+      "webp": "public/assets/animals/giraffe.webp",
+      "cutout": "flood_bg",
+      "width": 512,
+      "height": 512,
+      "seed": 4014,
+      "prompt": "Adorable stylized yellow giraffe character with brown spots, full body, walking pose, side three-quarter view facing right, cute rounded proportions, beautiful handcrafted clay texture, cozy miniature safari simulation game asset, soft natural lighting, expressive friendly eyes, isolated on pure white background, no text, no logo, no scenery"
+    },
+    {
+      "id": "zebra",
+      "out": "tools/raw/zebra.png",
+      "webp": "public/assets/animals/zebra.webp",
+      "cutout": "flood_bg",
+      "width": 512,
+      "height": 512,
+      "seed": 4015,
+      "prompt": "Adorable stylized white and black striped zebra character, full body, walking pose, side three-quarter view facing right, cute rounded proportions, beautiful handcrafted clay texture, cozy miniature safari simulation game asset, soft natural lighting, expressive friendly eyes, isolated on pure white background, no text, no logo, no scenery"
+    },
+    {
+      "id": "flamingo",
+      "out": "tools/raw/flamingo.png",
+      "webp": "public/assets/animals/flamingo.webp",
+      "cutout": "flood_bg",
+      "width": 512,
+      "height": 512,
+      "seed": 4016,
+      "prompt": "Adorable stylized coral pink flamingo bird character, full body, standing pose, side three-quarter view facing right, cute rounded proportions, beautiful handcrafted clay texture, cozy miniature safari simulation game asset, soft natural lighting, expressive friendly eyes, isolated on pure white background, no text, no logo, no scenery"
+    },
+    {
+      "id": "panda",
+      "out": "tools/raw/panda.png",
+      "webp": "public/assets/animals/panda.webp",
+      "cutout": "flood_bg",
+      "width": 512,
+      "height": 512,
+      "seed": 4017,
+      "prompt": "Adorable stylized black and white giant panda character, full body, walking pose, side three-quarter view facing right, cute rounded chubby proportions, beautiful handcrafted clay texture, cozy miniature safari simulation game asset, soft natural lighting, expressive friendly eyes, isolated on pure white background, no text, no logo, no scenery"
+    },
 
     {
       "id": "anthill",
