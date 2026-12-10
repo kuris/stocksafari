@@ -61,15 +61,36 @@ export async function getStockDetail(code: string): Promise<StockDetailResponse>
     volume: parseNum(pt.accumulatedTradingVolume),
   }))
 
-  const newsList = Array.isArray(newsRaw) ? newsRaw : Array.isArray(newsRaw?.items) ? newsRaw.items : []
-  const news: StockNewsItem[] = newsList.slice(0, 5).map((n: any) => ({
-    title: String(n.titleFull ?? n.title ?? '').replace(/<[^>]+>/g, ''),
-    officeName: String(n.officeName ?? n.mediaName ?? '뉴스'),
-    datetime: String(n.datetime ?? ''),
-    url: n.articleId && n.officeId
-      ? `https://n.news.naver.com/mnews/article/${n.officeId}/${n.articleId}`
-      : `https://m.stock.naver.com/domestic/stock/${code}/news`,
-  }))
+  const rawGroups = Array.isArray(newsRaw) ? newsRaw : Array.isArray(newsRaw?.items) ? newsRaw.items : []
+  const flatArticles = rawGroups.flatMap((g: any) => (Array.isArray(g?.items) ? g.items : [g]))
+  const news: StockNewsItem[] = flatArticles
+    .filter((n: any) => n && (n.titleFull || n.title))
+    .slice(0, 5)
+    .map((n: any) => ({
+      title: String(n.titleFull ?? n.title ?? '')
+        .replace(/<[^>]+>/g, '')
+        .replace(/&quot;/g, '"')
+        .replace(/&amp;/g, '&')
+        .replace(/&lt;/g, '<')
+        .replace(/&gt;/g, '>'),
+      officeName: String(n.officeName ?? n.mediaName ?? '뉴스'),
+      datetime: String(n.datetime ?? ''),
+      url:
+        n.articleId && n.officeId
+          ? `https://n.news.naver.com/mnews/article/${n.officeId}/${n.articleId}`
+          : `https://m.stock.naver.com/domestic/stock/${code}/news`,
+    }))
+
+  const per = findInfo('per')
+  const pbr = findInfo('pbr')
+  const div = findInfo('dividendYieldRatio')
+  const sectorName = integration?.industryCompareInfo?.[0]?.industryName
+  const summaryParts = [
+    sectorName ? `업종: ${sectorName}` : null,
+    per ? `PER ${per}` : null,
+    pbr ? `PBR ${pbr}` : null,
+    div ? `배당수익률 ${div}` : null,
+  ].filter(Boolean)
 
   const detail: StockDetailResponse = {
     code,
@@ -77,12 +98,16 @@ export async function getStockDetail(code: string): Promise<StockDetailResponse>
     isTestData: false,
     source: '네이버 금융 종목 상세 API',
     fetchedAt: new Date().toISOString(),
-    description: String(integration?.description ?? '기업 개요 정보가 제공되지 않았습니다.'),
-    sector: integration?.industryCompareInfo?.[0]?.industryName,
+    description: integration?.description
+      ? String(integration.description)
+      : summaryParts.length > 0
+        ? summaryParts.join(' · ')
+        : `${String(integration?.stockName ?? code)} (${code}) 실시간 시세 및 수급 연동 중`,
+    sector: sectorName,
     foreignRate: findInfo('foreignRate'),
-    per: findInfo('per'),
-    pbr: findInfo('pbr'),
-    dividendYield: findInfo('dividendYieldRatio'),
+    per,
+    pbr,
+    dividendYield: div,
     dealTrendInfos,
     chart,
     news,

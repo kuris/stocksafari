@@ -216,8 +216,10 @@ export const StockDetailPanel: React.FC<StockDetailPanelProps> = ({
           <div className="news-list">
             {detail.news.map((n, idx) => (
               <a key={idx} href={n.url} target="_blank" rel="noreferrer" className="news-item">
-                <span>{n.title}</span>
-                <ExternalLink size={13} />
+                <span>
+                  {n.title} <small style={{ color: '#94a3b8' }}>({n.officeName})</small>
+                </span>
+                <ExternalLink size={13} style={{ flexShrink: 0 }} />
               </a>
             ))}
           </div>
