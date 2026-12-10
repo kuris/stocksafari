@@ -1,6 +1,6 @@
 import { createSign } from 'node:crypto'
-import { emailKey,expires,PLANS,validEmail,type Plan } from './forest-core'
-import { db } from './forest-db'
+import { emailKey,expires,PLANS,validEmail,type Plan } from './forest-core.js'
+import { db } from './forest-db.js'
 const txt=(v:unknown)=>String(v??'').trim().normalize('NFC')
 const cfg=()=>{
  const e=process.env

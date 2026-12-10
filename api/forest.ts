@@ -1,11 +1,11 @@
 import type { VercelRequest,VercelResponse } from '@vercel/node'
-import { account,begin,config,csrfFor,finish,hasSession,logout } from '../lib/forest-auth'
-import { checkedDate,emailKey,expires,isAdmin,isPlan,PLANS,purchaseUrl,releaseArmed,secretMatch,validEmail } from '../lib/forest-core'
-import { db,settings,supportFor } from '../lib/forest-db'
-import { ledgerEnabled,reconcile } from '../lib/forest-orders'
-import { getForestMetrics } from '../lib/forest-metrics'
-import { renderForestAdmin,renderForestLogin,type ForestAdminModel } from '../lib/forest-admin-ui'
-import { getMarketSnapshot } from './market'
+import { account,begin,config,csrfFor,finish,hasSession,logout } from '../lib/forest-auth.js'
+import { checkedDate,emailKey,expires,isAdmin,isPlan,PLANS,purchaseUrl,releaseArmed,secretMatch,validEmail } from '../lib/forest-core.js'
+import { db,settings,supportFor } from '../lib/forest-db.js'
+import { ledgerEnabled,reconcile } from '../lib/forest-orders.js'
+import { getForestMetrics } from '../lib/forest-metrics.js'
+import { renderForestAdmin,renderForestLogin,type ForestAdminModel } from '../lib/forest-admin-ui.js'
+import { getMarketSnapshot } from './market.js'
 
 const policy="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
 const json=(res:VercelResponse,s:number,body:object)=>res.status(s).json(body)

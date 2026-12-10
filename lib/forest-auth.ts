@@ -1,6 +1,6 @@
 import type { VercelRequest,VercelResponse } from '@vercel/node'
-import { digest,emailKey,isAdmin,open,random,releaseArmed,seal,validEmail } from './forest-core'
-import { db,settings } from './forest-db'
+import { digest,emailKey,isAdmin,open,random,releaseArmed,seal,validEmail } from './forest-core.js'
+import { db,settings } from './forest-db.js'
 
 const sessions='__Host-forest-session', flowCookie='__Host-forest-oauth'
 export function config(){
