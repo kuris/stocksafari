@@ -959,24 +959,128 @@ export class SafariEngine {
     const bgImg = this.sprites.get(bgKey) ?? this.sprites.get('bg:day')
     if (bgImg) {
       ctx.drawImage(bgImg, 0, 0, WORLD_W, WORLD_H)
-      if (phase === 'night' && bgKey !== 'bg:night') {
-        ctx.fillStyle = 'rgba(11, 19, 43, 0.45)'
-        ctx.fillRect(0, 0, WORLD_W, WORLD_H)
-      } else if (phase === 'afterhours' && bgKey !== 'bg:sunset') {
-        ctx.fillStyle = 'rgba(234, 88, 12, 0.18)'
+
+      // 1. Warm sunbeams / atmospheric horizon glow
+      if (phase !== 'night') {
+        const sunGrad = ctx.createRadialGradient(960, 140, 20, 960, 180, 720)
+        if (phase === 'afterhours') {
+          sunGrad.addColorStop(0, 'rgba(251, 146, 60, 0.28)')
+          sunGrad.addColorStop(0.5, 'rgba(244, 114, 182, 0.12)')
+          sunGrad.addColorStop(1, 'rgba(251, 146, 60, 0)')
+        } else {
+          sunGrad.addColorStop(0, 'rgba(254, 240, 138, 0.25)')
+          sunGrad.addColorStop(0.5, 'rgba(253, 224, 71, 0.08)')
+          sunGrad.addColorStop(1, 'rgba(253, 224, 71, 0)')
+        }
+        ctx.fillStyle = sunGrad
         ctx.fillRect(0, 0, WORLD_W, WORLD_H)
       }
-      // Subtle fireflies at night
+
+      // 2. Drifting stylized clouds in upper sky
+      ctx.save()
+      ctx.fillStyle = phase === 'night' ? 'rgba(148, 163, 184, 0.16)' : phase === 'afterhours' ? 'rgba(254, 215, 170, 0.45)' : 'rgba(255, 255, 255, 0.55)'
+      for (let i = 0; i < 5; i++) {
+        const cx = ((i * 420 + this.worldClock * (8 + i * 2)) % (WORLD_W + 260)) - 130
+        const cy = 58 + (i % 3) * 34
+        ctx.beginPath()
+        ctx.ellipse(cx, cy, 58, 20, 0, 0, Math.PI * 2)
+        ctx.ellipse(cx - 30, cy + 5, 36, 15, 0, 0, Math.PI * 2)
+        ctx.ellipse(cx + 32, cy + 6, 34, 14, 0, 0, Math.PI * 2)
+        ctx.fill()
+      }
+      ctx.restore()
+
+      // 3. Distant horizon birds gliding slowly
+      if (phase !== 'night') {
+        ctx.save()
+        ctx.strokeStyle = 'rgba(51, 65, 85, 0.45)'
+        ctx.lineWidth = 1.8
+        for (let i = 0; i < 4; i++) {
+          const bx = ((i * 380 + this.worldClock * 18) % (WORLD_W + 120)) - 60
+          const by = 145 + Math.sin(this.worldClock * 1.4 + i) * 14 + (i % 2) * 24
+          const flap = Math.sin(this.worldClock * 5 + i * 1.7) * 4
+          ctx.beginPath()
+          ctx.moveTo(bx - 8, by + flap)
+          ctx.quadraticCurveTo(bx - 3, by - 4, bx, by)
+          ctx.quadraticCurveTo(bx + 3, by - 4, bx + 8, by + flap)
+          ctx.stroke()
+        }
+        ctx.restore()
+      }
+
+      // 4. Animated pond ripples & water sparkles
+      ctx.save()
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.42)'
+      ctx.lineWidth = 1.8
+      for (const [px, py, rx, ry] of [
+        [375, 505, 48, 14],
+        [1235, 435, 44, 12],
+        [1495, 515, 62, 18],
+      ]) {
+        const pulse = (Math.sin(this.worldClock * 2.2 + px) + 1) * 0.5
+        ctx.globalAlpha = 0.25 + pulse * 0.35
+        ctx.beginPath()
+        ctx.ellipse(px, py, rx * (0.75 + pulse * 0.25), ry * (0.75 + pulse * 0.25), 0, 0, Math.PI * 2)
+        ctx.stroke()
+      }
+      ctx.restore()
+
+      // 5. Swaying wildflowers & grass tufts + fluttering butterflies
+      ctx.save()
+      const sway = Math.sin(this.worldClock * 2.0) * 3.5
+      for (let i = 0; i < 24; i++) {
+        const fx = 140 + ((i * 193) % (WORLD_W - 280))
+        const fy = 440 + ((i * 131) % 620)
+        // Small grass blades
+        ctx.strokeStyle = phase === 'night' ? 'rgba(34, 197, 94, 0.35)' : 'rgba(101, 163, 13, 0.55)'
+        ctx.lineWidth = 2
+        ctx.beginPath()
+        ctx.moveTo(fx, fy)
+        ctx.quadraticCurveTo(fx + sway * 0.5, fy - 7, fx + sway, fy - 13)
+        ctx.moveTo(fx + 5, fy)
+        ctx.quadraticCurveTo(fx + 6 + sway * 0.5, fy - 6, fx + 8 + sway, fy - 11)
+        ctx.stroke()
+        // Tiny flower head on every 2nd tuft
+        if (i % 2 === 0) {
+          ctx.fillStyle = i % 4 === 0 ? '#fef08a' : '#fda4af'
+          ctx.beginPath()
+          ctx.arc(fx + sway, fy - 14, 2.8, 0, Math.PI * 2)
+          ctx.fill()
+        }
+      }
+
+      if (phase !== 'night') {
+        for (let i = 0; i < 6; i++) {
+          const bfx = 320 + i * 240 + Math.sin(this.worldClock * 1.1 + i * 2) * 55
+          const bfy = 520 + (i % 3) * 140 + Math.cos(this.worldClock * 1.8 + i) * 28
+          const wing = 2.5 + Math.abs(Math.sin(this.worldClock * 10 + i)) * 3.5
+          ctx.fillStyle = i % 2 === 0 ? '#fde047' : '#f9a8d4'
+          ctx.beginPath()
+          ctx.ellipse(bfx - 2, bfy, wing, 2.5, -0.3, 0, Math.PI * 2)
+          ctx.ellipse(bfx + 2, bfy, wing, 2.5, 0.3, 0, Math.PI * 2)
+          ctx.fill()
+        }
+      }
+      ctx.restore()
+
+      // 6. Subtle fireflies at night
       if (phase === 'night') {
-        ctx.fillStyle = 'rgba(253, 224, 71, 0.75)'
-        for (let i = 0; i < 18; i++) {
+        ctx.fillStyle = 'rgba(253, 224, 71, 0.78)'
+        for (let i = 0; i < 24; i++) {
           const fx = (i * 213 + Math.sin(this.worldClock + i) * 28) % WORLD_W
-          const fy = 450 + ((i * 137 + Math.cos(this.worldClock * 0.8 + i) * 24) % 580)
+          const fy = 420 + ((i * 137 + Math.cos(this.worldClock * 0.8 + i) * 24) % 620)
           ctx.beginPath()
           ctx.arc(fx, fy, 2.5 + Math.sin(this.worldClock * 3 + i) * 1.2, 0, Math.PI * 2)
           ctx.fill()
         }
       }
+
+      // 7. Gentle vignette for depth
+      const vig = ctx.createRadialGradient(WORLD_W / 2, WORLD_H / 2, WORLD_W * 0.34, WORLD_W / 2, WORLD_H / 2, WORLD_W * 0.68)
+      vig.addColorStop(0, 'rgba(0, 0, 0, 0)')
+      vig.addColorStop(1, 'rgba(10, 20, 14, 0.24)')
+      ctx.fillStyle = vig
+      ctx.fillRect(0, 0, WORLD_W, WORLD_H)
       return
     }
 
