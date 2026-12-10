@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
+import { Analytics } from '@vercel/analytics/react'
 import { AdBanner } from './components/AdBanner'
 import { DebugPanel } from './components/DebugPanel'
 import { GlossaryModal } from './components/GlossaryModal'
@@ -240,6 +241,7 @@ export const App: React.FC = () => {
 
   return (
     <div className="app-shell">
+      <Analytics />
       {!uiHidden && (
         <TopBar
           market={market}
