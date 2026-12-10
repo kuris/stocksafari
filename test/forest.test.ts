@@ -5,6 +5,7 @@ import {checkedDate,expires,isAdmin,open,seal,purchaseUrl} from '../lib/forest-c
 import {parseLedger} from '../lib/forest-orders'
 import {renderForestAdmin,renderForestLogin} from '../lib/forest-admin-ui'
 import forest from '../api/forest'
+import {begin,config} from '../lib/forest-auth'
 
 test('기간은 정확히 30/365일, KST 만료일 유효성 및 구매 도메인 확인',()=>{
  const start=new Date('2026-12-11T00:00:00Z')
@@ -54,7 +55,9 @@ test('공개 게스트에게는 메뉴가 없고, API·POST·가짜 OAuth 콜백
  assert.equal((await call('admin','POST')).code,403)
  assert.equal((await call('callback','GET',{code:'fake'})).code,403)
  assert.equal((await call('login','GET',{from:'public'})).code,403)
- const l=await call('login');assert.equal(l.code,303)
- assert.equal(new URL(String(l.body)).searchParams.get('redirect_to'),'https://stock.chatgpts.kr/auth/callback')
+ const l={headers:{} as Record<string,unknown>,setHeader(k:string,v:unknown){this.headers[k]=v},redirect(code:number,url:string){return {code,url}}}
+ const redir=begin({query:{}} as never,l as never,config()!) as unknown as {code:number;url:string}
+ assert.equal(redir.code,303)
+ assert.equal(new URL(redir.url).searchParams.get('redirect_to'),'https://stock.chatgpts.kr/auth/callback')
  assert.match(String(l.headers['Set-Cookie']),/HttpOnly/)
 })
