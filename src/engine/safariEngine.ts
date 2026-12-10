@@ -357,8 +357,23 @@ export class SafariEngine {
   }
 
   zoomBy(factor: number): void {
-    const minZ = this.getFitZoom() * 0.85
+    const minZ = this.getFitZoom()
     this.targetCamZoom = Math.max(minZ, Math.min(2.2, this.targetCamZoom * factor))
+    const clamped = this.clampCam(this.targetCamX, this.targetCamY, this.targetCamZoom)
+    this.targetCamX = clamped.x
+    this.targetCamY = clamped.y
+  }
+
+  private clampCam(x: number, y: number, zoom: number): { x: number; y: number; zoom: number } {
+    const w = this.canvas.clientWidth || window.innerWidth
+    const h = this.canvas.clientHeight || window.innerHeight
+    const minZoom = this.getFitZoom()
+    const z = Math.max(minZoom, zoom)
+    const halfW = (w / 2) / z
+    const halfH = (h / 2) / z
+    const cx = halfW * 2 >= WORLD_W ? WORLD_W / 2 : Math.max(halfW, Math.min(WORLD_W - halfW, x))
+    const cy = halfH * 2 >= WORLD_H ? WORLD_H / 2 : Math.max(halfH, Math.min(WORLD_H - halfH, y))
+    return { x: cx, y: cy, zoom: z }
   }
 
   resetCamera(): void {
@@ -681,9 +696,19 @@ export class SafariEngine {
       }
     }
 
+    const clampedTarget = this.clampCam(this.targetCamX, this.targetCamY, this.targetCamZoom)
+    this.targetCamX = clampedTarget.x
+    this.targetCamY = clampedTarget.y
+    this.targetCamZoom = clampedTarget.zoom
+
     this.camX += (this.targetCamX - this.camX) * Math.min(1, rawDt * 4.5)
     this.camY += (this.targetCamY - this.camY) * Math.min(1, rawDt * 4.5)
     this.camZoom += (this.targetCamZoom - this.camZoom) * Math.min(1, rawDt * 4.5)
+
+    const clampedLive = this.clampCam(this.camX, this.camY, this.camZoom)
+    this.camX = clampedLive.x
+    this.camY = clampedLive.y
+    this.camZoom = clampedLive.zoom
   }
 
   private render(): void {
