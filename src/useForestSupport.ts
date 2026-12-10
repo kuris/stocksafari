@@ -14,7 +14,7 @@ function startAds(){
 export function useForestSupport(){
  const [access,setAccess]=useState<ForestSupport|null>(null)
  useEffect(()=>{
-  let alive=true, running=false, delay:number|undefined
+  let alive=true, running=false, watch=false, delay:number|undefined
   const load=async()=>{
    if(running||!alive)return
    running=true
@@ -24,6 +24,7 @@ export function useForestSupport(){
     const next:ForestSupport=await r.json()
     if(!alive)return
     // A loaded Auto Ads script cannot be reliably unloaded; restart with the now-valid entitlement.
+    watch=next.member===true
     if(next.active&&adStarted){location.reload();return}
     if(!next.active)startAds()
     setAccess(next)
@@ -42,7 +43,7 @@ export function useForestSupport(){
   }
   void load()
   const refresh=()=>{if(!document.hidden)void load()}
-  const interval=window.setInterval(refresh,60000)
+  const interval=window.setInterval(()=>{if(watch)refresh()},60000)
   document.addEventListener('visibilitychange',refresh)
   window.addEventListener('pageshow',refresh)
   return ()=>{alive=false;clearInterval(interval);clearTimeout(delay);document.removeEventListener('visibilitychange',refresh);window.removeEventListener('pageshow',refresh)}
