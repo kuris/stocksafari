@@ -1,4 +1,5 @@
 import postgres from 'postgres'
+import { X509Certificate } from 'node:crypto'
 type Sql = ReturnType<typeof postgres>
 let client:Sql|undefined, resolving:Promise<Sql>|undefined
 export function db() {
@@ -12,12 +13,24 @@ function endpoints(configured:string):string[] {
  const alt=new URL(u);alt.hostname=u.hostname.replace(/^aws-([01])-/,(_,n)=>'aws-'+(n==='0'?'1':'0')+'-')
  return [configured,alt.href]
 }
+let cachedCa:string|undefined
+async function trustedSupabaseCa(){
+ if(cachedCa)return cachedCa
+ // Supabase publishes this trust anchor for all managed shared poolers. The fetch uses normal HTTPS verification.
+ const res=await fetch('https://supabase-downloads.s3-ap-southeast-1.amazonaws.com/prod/ssl/prod-ca-2021.crt',{redirect:'error',signal:AbortSignal.timeout(4500)})
+ if(!res.ok)throw Error('ca_unavailable')
+ const pem=await res.text()
+ const cert=new X509Certificate(pem)
+ if(!cert.ca||!cert.checkIssued(cert)||!cert.verify(cert.publicKey))throw Error('ca_invalid')
+ return cachedCa=pem
+}
 export async function readyDb():Promise<Sql> {
  if(client)return client
  const configured=process.env.FOREST_DATABASE_URL
  if(!configured)throw Error('db_unconfigured')
  if(!resolving)resolving=(async()=>{
-  const choices=endpoints(configured).map(url=>postgres(url,{max:2,idle_timeout:15,connect_timeout:4,prepare:false,ssl:{rejectUnauthorized:true}}))
+  const ca=await trustedSupabaseCa().catch(()=>{console.warn('Forest database CA download failed'); throw Error('ca_unavailable')})
+  const choices=endpoints(configured).map(url=>postgres(url,{max:2,idle_timeout:15,connect_timeout:4,prepare:false,ssl:{ca,rejectUnauthorized:true,servername:new URL(url).hostname}}))
   try {
    const winner=await Promise.any(choices.map(async sql=>{await sql`select singleton from stock_forest.settings where singleton`;return sql}))
    client=winner
