@@ -96,6 +96,7 @@ export default async function handler(req:VercelRequest,res:VercelResponse) {
     if(!releaseArmed())return fail(res)
     const s=await settings();if(!s.loginOpen||s.testMode)return fail(res)
    } 
+   await settings() // Fail closed before sending an admin into a broken sign-in flow.
    return begin(req,res,cfg)
   }
   if(req.method==='GET'&&action==='callback')return finish(req,res,cfg)
