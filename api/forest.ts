@@ -1,6 +1,6 @@
 import type { VercelRequest,VercelResponse } from '@vercel/node'
 import { account,begin,config,csrfFor,finish,hasSession,logout } from '../lib/forest-auth.js'
-import { checkedDate,emailKey,expires,isAdmin,isPlan,PLANS,purchaseUrl,releaseArmed,secretMatch,validEmail } from '../lib/forest-core.js'
+import { checkedDate,emailKey,expires,isAdmin,isPlan,PLANS,purchaseUrl,releaseArmed,secretMatch,timeLimit,validEmail } from '../lib/forest-core.js'
 import { db,settings,supportFor } from '../lib/forest-db.js'
 import { ledgerEnabled,reconcile } from '../lib/forest-orders.js'
 import { getForestMetrics } from '../lib/forest-metrics.js'
@@ -27,7 +27,7 @@ async function checkMarket(){
 }
 const plans=()=>Object.fromEntries(Object.entries(PLANS).map(([p,v])=>[p,{...v,url:purchaseUrl(process.env['FOREST_LITTLY_'+p.toUpperCase()+'_URL'])}]))
 const salesReady=()=>ledgerEnabled()&&Object.values(plans()).every(x=>x.url)
-async function dashboard(who:{email:string;hash:string},cfg:NonNullable<ReturnType<typeof config>>, req:VercelRequest,res:VercelResponse){
+async function dashboard(who:{email:string;hash:string},cfg:NonNullable<ReturnType<typeof config>>, req:VercelRequest){
  const sql=db()
  const [flags,grants,orders,requests,notices,audit,metrics,status,counts,expiring]=await Promise.all([
   settings(),
@@ -36,7 +36,7 @@ async function dashboard(who:{email:string;hash:string},cfg:NonNullable<ReturnTy
   sql`select id,email,created_at,symbol,animal,reason,status,note from stock_forest.requests order by created_at desc limit 100`,
   sql`select id,title,body,created_at from stock_forest.notices order by created_at desc limit 100`,
   sql`select action,created_at from stock_forest.audit order by id desc limit 60`,
-  getForestMetrics(),checkMarket(),
+  timeLimit(getForestMetrics(),2200,'metrics_timeout').catch(()=>({traffic:{status:'error'},ads:{status:'error'}})),timeLimit(checkMarket(),1600,'market_timeout').catch(()=>({apiStatus:'최근 확인 지연'})),
   sql`with dates as (
     select date_trunc('day', now() at time zone 'Asia/Seoul') at time zone 'Asia/Seoul' as today,
            date_trunc('month', now() at time zone 'Asia/Seoul') at time zone 'Asia/Seoul' as this_month
@@ -62,7 +62,7 @@ async function dashboard(who:{email:string;hash:string},cfg:NonNullable<ReturnTy
   support:{members:row.members,all:row.all,active:row.active, ...(ledgerEnabled()?row:{}),expiring:expiring.map(dateString), conversion:ledgerEnabled()&&row.members>0 ? Number(row.converted)/Number(row.members)*100:null},ledgerReady:ledgerEnabled(),
   message:req.query.saved==='1'?'변경사항을 저장했습니다.':req.query.saved==='error'?'변경하지 못했습니다. 입력값과 연결 상태를 확인하세요.':undefined,
  } as unknown as ForestAdminModel
- return res.status(200).send(renderForestAdmin(model))
+ return renderForestAdmin(model)
 }
 export default async function handler(req:VercelRequest,res:VercelResponse) {
  res.setHeader('Cache-Control','private, no-store, max-age=0')
@@ -96,17 +96,20 @@ export default async function handler(req:VercelRequest,res:VercelResponse) {
     if(!releaseArmed())return fail(res)
     const s=await settings();if(!s.loginOpen||s.testMode)return fail(res)
    } 
-   // The fixed Google redirect does not require a database round trip; the callback still verifies identity and permissions.
    return begin(req,res,cfg)
   }
   if(req.method==='GET'&&action==='callback')return finish(req,res,cfg)
-  const who=await account(req)
+  const who=await timeLimit(account(req),11000,'account_timeout')
   if(req.method==='GET'){
    if(action!=='admin')return fail(res)
    res.setHeader('Content-Type','text/html; charset=utf-8')
    if(!who)return res.status(401).send(renderForestLogin(req.query.from==='google'))
    if(!who.admin)return fail(res)
-   return await dashboard(who,cfg,req,res)
+   try {return res.status(200).send(await timeLimit(dashboard(who,cfg,req),6200,'dashboard_timeout'))}
+   catch(err){
+    console.warn('Forest dashboard read did not finish',err instanceof Error && err.message==='dashboard_timeout'?'timeout':'read_error')
+    return res.status(503).send('<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>관리사무소 조회 지연</title></head><body style="font-family:system-ui;padding:2rem"><h1>관리사무소 자료를 불러오지 못했어요</h1><p>로그인 상태는 유지돼요. 잠시 뒤 다시 열어 주세요.</p><a href="/admin">관리사무소 다시 열기</a></body></html>')
+   }
   }
   if(action!=='admin'||!who || req.headers.origin!==cfg.url||!/^application\/x-www-form-urlencoded(?:;|$)/.test(req.headers['content-type']??'')||Number(req.headers['content-length']??0)>8192)return fail(res)
   const input=form(req), op=str(input.action,30)
@@ -157,5 +160,5 @@ export default async function handler(req:VercelRequest,res:VercelResponse) {
    })
    return res.redirect(303,'/admin?saved=1')
   } catch {return res.redirect(303,'/admin?saved=error')}
- } catch {return fail(res,503)}
+ } catch (err){if(action==='admin')console.warn('Forest admin request failed',err instanceof Error && err.message==='account_timeout'?'session_lookup_timeout':'database_or_runtime');return fail(res,503)}
 }

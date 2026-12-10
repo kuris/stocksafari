@@ -1,4 +1,5 @@
 import postgres from 'postgres'
+import {timeLimit} from './forest-core.js'
 import { X509Certificate } from 'node:crypto'
 type Sql = ReturnType<typeof postgres>
 let client:Sql|undefined, resolving:Promise<Sql>|undefined
@@ -32,7 +33,7 @@ export async function readyDb():Promise<Sql> {
   const ca=await trustedSupabaseCa().catch(()=>{console.warn('Forest database CA download failed'); throw Error('ca_unavailable')})
   const choices=endpoints(configured).map(url=>postgres(url,{max:2,idle_timeout:15,connect_timeout:4,prepare:false,ssl:{ca,rejectUnauthorized:true,servername:new URL(url).hostname}}))
   try {
-   const winner=await Promise.any(choices.map(async sql=>{await sql`select singleton from stock_forest.settings where singleton`;return sql}))
+   const winner=await timeLimit(Promise.any(choices.map(async sql=>{await sql`select singleton from stock_forest.settings where singleton`;return sql})),5500,'pooler_timeout')
    client=winner
    return winner
   } catch (e) {

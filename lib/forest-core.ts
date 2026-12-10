@@ -37,3 +37,8 @@ export function checkedDate(s:string):Date|null {
   if(!Number.isFinite(+day)||day.toISOString().slice(0,10)!==s) return null
   return new Date(+day + 15*3600000) // inclusive through the chosen calendar date (KST)
 }
+
+export function timeLimit<T>(operation:PromiseLike<T>,ms:number,step:string):Promise<T>{
+ let timer:ReturnType<typeof setTimeout>
+ return Promise.race([operation,new Promise<never>((_,reject)=>{timer=setTimeout(()=>reject(Error(step)),ms)})]).finally(()=>clearTimeout(timer))
+}

@@ -15,5 +15,13 @@
       "source": "/api/(.*)",
       "destination": "/api/$1"
     }
-  ]
+  ],
+  "functions": {
+    "api/forest.ts": {
+      "regions": [
+        "kix1"
+      ],
+      "maxDuration": 20
+    }
+  }
 }
