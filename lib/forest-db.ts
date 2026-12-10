@@ -11,7 +11,7 @@ export async function settings() {
 }
 export async function supportFor(email:string) {
  const [r]=await db()`select max(g.expires_at) filter(where g.revoked_at is null and g.starts_at<=now() and g.expires_at>now() and (g.source='manual' or (o.status='paid' and o.checked_at>now()-interval '10 minutes'))) as expiry,
-   coalesce(bool_or(g.expires_at<=now() and g.revoked_at is null),false) as expired,
+   coalesce(bool_or(g.expires_at<=now() or g.revoked_at is not null),false) as expired,
    coalesce(bool_or(o.status='refunded'),false) as refunded from stock_forest.grants g left join stock_forest.orders o on o.id=g.order_id where g.email=${email}`
  return {active:!!r?.expiry, expiresAt:r?.expiry??null, expired:r?.expired===true||r?.refunded===true}
 }
