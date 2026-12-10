@@ -10,7 +10,7 @@ import { TopBar } from './components/TopBar'
 import { getAnimalProfile } from './data/animals'
 import { createTestMarketSnapshot, type TestScenarioId } from './data/mockData'
 import { SafariAudioManager } from './engine/audio'
-import { SafariEngine } from './engine/safariEngine'
+import { getKstTimePhase, SafariEngine } from './engine/safariEngine'
 import type {
   MarketSnapshot,
   MarketType,
@@ -132,6 +132,8 @@ export const App: React.FC = () => {
   }, [density])
   useEffect(() => {
     engineRef.current?.setTimeOverride(timeOverride)
+    const phase = getKstTimePhase(timeOverride)
+    audioRef.current?.setTimeTrack(phase === 'night' ? 'night' : 'day')
   }, [timeOverride])
 
   // Keyboard shortcut Ctrl+Shift+D for Debug Panel

@@ -4,5 +4,6 @@ dist/
 .env
 .env.local
 tools/raw/
+tools/yue_out/
 screenshots/
 .DS_Store

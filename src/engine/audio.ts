@@ -9,6 +9,7 @@ export interface AudioSettings {
 export class SafariAudioManager {
   private settings: AudioSettings
   private unlocked = false
+  private bgmTrack: 'day' | 'night' = 'day'
   private bgm?: HTMLAudioElement
   private ambience?: HTMLAudioElement
   private effects = new Set<HTMLAudioElement>()
@@ -21,6 +22,15 @@ export class SafariAudioManager {
   unlock(): void {
     if (this.unlocked) return
     this.unlocked = true
+    this.startLoops()
+  }
+
+  setTimeTrack(track: 'day' | 'night'): void {
+    if (this.bgmTrack === track) return
+    this.bgmTrack = track
+    if (!this.unlocked || !this.bgm) return
+    this.bgm.pause()
+    this.bgm = undefined
     this.startLoops()
   }
 
@@ -42,7 +52,9 @@ export class SafariAudioManager {
 
   private startLoops(): void {
     if (!this.bgm) {
-      const a = new Audio('/assets/music/safari_day.ogg')
+      const a = new Audio(
+        this.bgmTrack === 'night' ? '/assets/music/safari_night.ogg' : '/assets/music/safari_day.ogg'
+      )
       a.loop = true
       a.volume = Math.max(0, Math.min(1, (this.settings.musicVolume / 100) * 0.45))
       a.muted = this.settings.muted
