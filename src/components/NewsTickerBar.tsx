@@ -13,25 +13,39 @@ export const NewsTickerBar: React.FC<NewsTickerBarProps> = ({ snapshot, phase, w
   const items = useMemo(() => buildSafariNarrations(snapshot, phase, weather), [snapshot, phase, weather])
   const [idx, setIdx] = useState(0)
   const [ttsOn, setTtsOn] = useState(false)
-
-  useEffect(() => {
-    const timer = setInterval(() => {
-      setIdx((prev) => (prev + 1) % Math.max(1, items.length))
-    }, 9000)
-    return () => clearInterval(timer)
-  }, [items.length])
+  const [hovered, setHovered] = useState(false)
 
   const current = items[idx % Math.max(1, items.length)] ?? items[0]
 
   useEffect(() => {
-    if (!ttsOn || typeof window === 'undefined' || !('speechSynthesis' in window) || !current) return
-    window.speechSynthesis.cancel()
-    const utter = new SpeechSynthesisUtterance(current.text)
-    utter.lang = 'ko-KR'
-    utter.rate = 1.0
-    utter.pitch = 1.0
-    window.speechSynthesis.speak(utter)
-  }, [ttsOn, current])
+    if (hovered || !current) return
+
+    // If TTS is on, let utterance.onend advance to the next item after a short pause
+    if (ttsOn && typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      window.speechSynthesis.cancel()
+      const utter = new SpeechSynthesisUtterance(current.text)
+      utter.lang = 'ko-KR'
+      utter.rate = 0.98
+      utter.pitch = 1.0
+      let nextTimer: ReturnType<typeof setTimeout> | undefined
+      utter.onend = () => {
+        nextTimer = setTimeout(() => {
+          setIdx((prev) => (prev + 1) % Math.max(1, items.length))
+        }, 2500)
+      }
+      window.speechSynthesis.speak(utter)
+      return () => {
+        if (nextTimer) clearTimeout(nextTimer)
+      }
+    }
+
+    // Generous reading duration: 15s ~ 22s based on sentence length
+    const readMs = Math.max(15000, Math.min(22000, current.text.length * 260))
+    const timer = setTimeout(() => {
+      setIdx((prev) => (prev + 1) % Math.max(1, items.length))
+    }, readMs)
+    return () => clearTimeout(timer)
+  }, [idx, items.length, hovered, ttsOn, current])
 
   useEffect(() => {
     return () => {
@@ -50,7 +64,12 @@ export const NewsTickerBar: React.FC<NewsTickerBarProps> = ({ snapshot, phase, w
   }
 
   return (
-    <div className="news-ticker-bar" aria-live="polite">
+    <div
+      className="news-ticker-bar"
+      aria-live="polite"
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
+    >
       <span className="ticker-badge">
         <Radio size={12} /> {current?.tag ?? '시황'}
       </span>
