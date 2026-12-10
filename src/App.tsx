@@ -3,6 +3,7 @@ import { AdBanner } from './components/AdBanner'
 import { DebugPanel } from './components/DebugPanel'
 import { GlossaryModal } from './components/GlossaryModal'
 import { MarketSummaryPanel } from './components/MarketSummaryPanel'
+import { NewsTickerBar } from './components/NewsTickerBar'
 import { ObservationControls } from './components/ObservationControls'
 import { RateGauge } from './components/RateGauge'
 import { StockDetailPanel } from './components/StockDetailPanel'
@@ -272,9 +273,11 @@ export const App: React.FC = () => {
         {!uiHidden && <RateGauge />}
 
         {!uiHidden && (
-          <div className="slogan-pill hide-mobile">
-            🌿 오늘, 개미들은 어디로 향하고 있을까요? · {snapshot?.source ?? '데이터 연결 중...'}
-          </div>
+          <NewsTickerBar
+            snapshot={snapshot}
+            phase={getKstTimePhase(timeOverride)}
+            weather={resolveWeather(weatherOverride, snapshot, getKstTimePhase(timeOverride))}
+          />
         )}
 
         {apiError && !uiHidden && (

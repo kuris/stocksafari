@@ -289,19 +289,66 @@ html, body, #root {
   background: rgba(255, 255, 255, 0.8);
 }
 
-.slogan-pill {
+.news-ticker-bar {
   position: absolute;
   left: 16px;
   top: 12px;
-  background: rgba(17, 30, 23, 0.72);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  backdrop-filter: blur(8px);
-  padding: 5px 12px;
+  max-width: min(640px, calc(100% - 310px));
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(15, 28, 22, 0.82);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(10px);
+  padding: 5px 10px;
   border-radius: 999px;
   font-size: 12px;
   color: #fef3c7;
-  z-index: 15;
-  pointer-events: none;
+  z-index: 18;
+}
+
+.ticker-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: rgba(251, 191, 36, 0.22);
+  color: #fde047;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.ticker-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 1;
+}
+
+.ticker-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.ticker-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  border: none;
+  background: rgba(255, 255, 255, 0.1);
+  color: #e2e8f0;
+  cursor: pointer;
+}
+
+.ticker-btn.active {
+  background: #10b981;
+  color: #052e16;
 }
 
 .api-alert {
@@ -723,4 +770,11 @@ html, body, #root {
   }
   .rate-gauge { left: 6px; }
   .gauge-tick { font-size: 9px; }
+  .news-ticker-bar {
+    left: 8px;
+    right: 8px;
+    top: 8px;
+    max-width: none;
+    font-size: 11px;
+  }
 }
