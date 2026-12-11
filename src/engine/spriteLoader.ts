@@ -1,4 +1,5 @@
 import type { AnimalSpecies } from '../types/market'
+import type { ActiveWorldId } from '../worlds/worldRegistry'
 
 const SPECIES_TO_FILE: Partial<Record<AnimalSpecies, string>> = {
   lion: 'lion',
@@ -23,8 +24,10 @@ const SPECIES_TO_FILE: Partial<Record<AnimalSpecies, string>> = {
 export class SpriteLoader {
   private cache = new Map<string, HTMLImageElement>()
   private failed = new Set<string>()
+  private loadedWorlds = new Set<ActiveWorldId>()
 
   preloadAll(): void {
+    this.loadedWorlds.add('safari')
     const urls: Array<[string, string]> = [
       ['bg:day', '/assets/backgrounds/forest_day.webp'],
       ['bg:morning', '/assets/backgrounds/forest_morning.webp'],
@@ -51,6 +54,33 @@ export class SpriteLoader {
 
     for (const [key, url] of urls) {
       this.load(key, url)
+    }
+  }
+
+  preloadWorld(worldId: ActiveWorldId): void {
+    if (this.loadedWorlds.has(worldId)) return
+    this.loadedWorlds.add(worldId)
+
+    if (worldId === 'santa') {
+      const santaUrls: Array<[string, string]> = [
+        ['santa:bg:day', '/assets/worlds/santa/backgrounds/santa_day.webp'],
+        ['santa:bg:sunset', '/assets/worlds/santa/backgrounds/santa_sunset.webp'],
+        ['santa:bg:night', '/assets/worlds/santa/backgrounds/santa_night.webp'],
+        ['santa:env:santa_house', '/assets/worlds/santa/environments/santa_house.webp'],
+        ['santa:env:gift_factory', '/assets/worlds/santa/environments/gift_factory.webp'],
+        ['santa:env:cozy_cottage', '/assets/worlds/santa/environments/cozy_cottage.webp'],
+        ['santa:env:christmas_tree', '/assets/worlds/santa/environments/christmas_tree.webp'],
+        ['santa:env:snowman', '/assets/worlds/santa/environments/snowman.webp'],
+        ['santa:env:santa_sleigh', '/assets/worlds/santa/environments/santa_sleigh.webp'],
+        ['santa:char:santa_manager', '/assets/worlds/santa/characters/santa_manager.webp'],
+        ['santa:prop:gift_box', '/assets/worlds/santa/props/gift_box.webp'],
+        ['santa:prop:santa_hat', '/assets/worlds/santa/props/santa_hat.webp'],
+        ['santa:prop:red_scarf', '/assets/worlds/santa/props/red_scarf.webp'],
+        ['santa:prop:rudolph_antlers', '/assets/worlds/santa/props/rudolph_antlers.webp'],
+      ]
+      for (const [key, url] of santaUrls) {
+        this.load(key, url)
+      }
     }
   }
 

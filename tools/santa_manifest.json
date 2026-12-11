@@ -1,0 +1,168 @@
+{
+  "meta": {
+    "style": "Cute stylized 3D clay animation game asset, cozy miniature Christmas village diorama aesthetic",
+    "endpoint": "http://127.0.0.1:7860/sdapi/v1/txt2img",
+    "default_steps": 6,
+    "default_cfg": 1.0,
+    "default_sampler": "UniPC Trailing"
+  },
+  "images": [
+    {
+      "id": "santa_day",
+      "out": "tools/raw/santa_day.png",
+      "webp": "public/assets/worlds/santa/backgrounds/santa_day.webp",
+      "width": 1536,
+      "height": 864,
+      "seed": 202621,
+      "prompt": "Wide panoramic miniature Christmas village landscape, cozy stylized 3D clay animation diorama, snow-covered gentle rolling hills on upper side, small frozen ice pond on lower side, snow-dusted pine evergreen forest, winding snowy village paths, wide open central snowy plaza for animated game characters, elevated camera perspective, soft bright winter daylight, handcrafted miniature world, no animals, no people, no characters, no text, no interface, 16:9 composition"
+    },
+    {
+      "id": "santa_sunset",
+      "out": "tools/raw/santa_sunset.png",
+      "webp": "public/assets/worlds/santa/backgrounds/santa_sunset.webp",
+      "width": 1536,
+      "height": 864,
+      "seed": 202622,
+      "prompt": "Wide panoramic miniature Christmas village landscape at golden pink winter sunset dusk, cozy stylized 3D clay animation diorama, snow-covered gentle rolling hills, small frozen ice pond, pine forest, open central snowy plaza, elevated camera perspective, soft warm twilight glow, no animals, no people, no text, 16:9 composition"
+    },
+    {
+      "id": "santa_night",
+      "out": "tools/raw/santa_night.png",
+      "webp": "public/assets/worlds/santa/backgrounds/santa_night.webp",
+      "width": 1536,
+      "height": 864,
+      "seed": 202623,
+      "prompt": "Wide panoramic miniature Christmas village landscape at starry winter night, glowing crescent moon and soft northern lights, cozy stylized 3D clay animation diorama, snow-covered gentle rolling hills, small frozen ice pond, pine forest, open central snowy plaza, elevated camera perspective, cool blue moonlight on snow, no animals, no people, no text, 16:9 composition"
+    },
+    {
+      "id": "santa_house",
+      "out": "tools/raw/santa_house.png",
+      "webp": "public/assets/worlds/santa/environments/santa_house.webp",
+      "cutout": "flood_bg",
+      "width": 512,
+      "height": 512,
+      "seed": 202624,
+      "prompt": "Cute miniature 3D clay Santa Claus house cottage, snow-covered red shingled roof, warm glowing golden windows, stone chimney, wooden door with Christmas wreath, isometric game prop, isolated on pure solid white background, studio lighting, no text, no ground shadow"
+    },
+    {
+      "id": "gift_factory",
+      "out": "tools/raw/gift_factory.png",
+      "webp": "public/assets/worlds/santa/environments/gift_factory.webp",
+      "cutout": "flood_bg",
+      "width": 512,
+      "height": 512,
+      "seed": 202625,
+      "prompt": "Cute miniature 3D clay Santa toy gift workshop factory building, snow-covered roof, candy cane pillars, warm glowing windows, festive clock on gable, isometric game prop, isolated on pure solid white background, studio lighting, no text"
+    },
+    {
+      "id": "cozy_cottage",
+      "out": "tools/raw/cozy_cottage.png",
+      "webp": "public/assets/worlds/santa/environments/cozy_cottage.webp",
+      "cutout": "flood_bg",
+      "width": 512,
+      "height": 512,
+      "seed": 202626,
+      "prompt": "Cute miniature 3D clay cozy alpine wooden winter cabin cottage, thick white snow on roof, warm glowing amber windows, stone chimney, isometric game prop, isolated on pure solid white background, studio lighting, no text"
+    },
+    {
+      "id": "christmas_tree",
+      "out": "tools/raw/christmas_tree.png",
+      "webp": "public/assets/worlds/santa/environments/christmas_tree.webp",
+      "cutout": "flood_bg",
+      "width": 512,
+      "height": 512,
+      "seed": 202627,
+      "prompt": "Cute miniature 3D clay decorated Christmas pine tree, colorful round ornaments, golden star on top, tiny gift boxes at base, light snow on branches, game prop, isolated on pure solid white background, studio lighting, no text"
+    },
+    {
+      "id": "snowman",
+      "out": "tools/raw/snowman.png",
+      "webp": "public/assets/worlds/santa/environments/snowman.webp",
+      "cutout": "flood_bg",
+      "width": 512,
+      "height": 512,
+      "seed": 202628,
+      "prompt": "Cute miniature 3D clay smiling snowman wearing a red knitted scarf and black top hat, orange carrot nose, twig arms, game prop, isolated on pure solid white background, studio lighting, no text"
+    },
+    {
+      "id": "santa_sleigh",
+      "out": "tools/raw/santa_sleigh.png",
+      "webp": "public/assets/worlds/santa/environments/santa_sleigh.webp",
+      "cutout": "flood_bg",
+      "width": 512,
+      "height": 512,
+      "seed": 202629,
+      "prompt": "Cute miniature 3D clay Santa Claus riding a red and gold sleigh pulled by a cute brown reindeer flying side view facing right, gift sack in sleigh, isolated on pure solid white background, studio lighting, no text"
+    },
+    {
+      "id": "gift_box",
+      "out": "tools/raw/gift_box.png",
+      "webp": "public/assets/worlds/santa/props/gift_box.webp",
+      "cutout": "flood_bg",
+      "width": 512,
+      "height": 512,
+      "seed": 202630,
+      "prompt": "Cute miniature 3D clay red Christmas gift box tied with shiny golden ribbon bow, game prop, isolated on pure solid white background, studio lighting, no text"
+    },
+    {
+      "id": "santa_manager",
+      "out": "tools/raw/santa_manager.png",
+      "webp": "public/assets/worlds/santa/characters/santa_manager.webp",
+      "cutout": "flood_bg",
+      "width": 512,
+      "height": 512,
+      "seed": 202631,
+      "prompt": "Cute chibi 3D clay Santa Claus character standing front three-quarter view, friendly smile, fluffy white beard, red coat with white fur trim, waving hand, game character sprite, isolated on pure solid white background, studio lighting, no text"
+    },
+    {
+      "id": "santa_hat",
+      "out": "tools/raw/santa_hat.png",
+      "webp": "public/assets/worlds/santa/props/santa_hat.webp",
+      "cutout": "flood_bg",
+      "width": 512,
+      "height": 512,
+      "seed": 202632,
+      "prompt": "Cute miniature 3D clay red Santa Claus hat with fluffy white trim and white pom-pom, front view accessory prop, isolated on pure solid white background, studio lighting, no text"
+    },
+    {
+      "id": "red_scarf",
+      "out": "tools/raw/red_scarf.png",
+      "webp": "public/assets/worlds/santa/props/red_scarf.webp",
+      "cutout": "flood_bg",
+      "width": 512,
+      "height": 512,
+      "seed": 202633,
+      "prompt": "Cute miniature 3D clay cozy red knitted winter scarf with white stripes, accessory prop, isolated on pure solid white background, studio lighting, no text"
+    },
+    {
+      "id": "rudolph_antlers",
+      "out": "tools/raw/rudolph_antlers.png",
+      "webp": "public/assets/worlds/santa/props/rudolph_antlers.webp",
+      "cutout": "flood_bg",
+      "width": 512,
+      "height": 512,
+      "seed": 202634,
+      "prompt": "Cute miniature 3D clay brown reindeer antlers headband with tiny holly leaves, accessory prop, isolated on pure solid white background, studio lighting, no text"
+    },
+    {
+      "id": "santa_theme_icon",
+      "out": "tools/raw/santa_theme_icon.png",
+      "webp": "public/assets/worlds/santa/ui/santa_theme_icon.webp",
+      "cutout": "flood_bg",
+      "width": 512,
+      "height": 512,
+      "seed": 202635,
+      "prompt": "Cute 3D clay Christmas Santa Claus badge icon with red hat and snowy pine tree, cozy miniature style, isolated on pure solid white background, studio lighting, no text"
+    },
+    {
+      "id": "christmas_gift_voucher",
+      "out": "tools/raw/christmas_gift_voucher.png",
+      "webp": "public/assets/worlds/santa/ui/christmas_gift_voucher.webp",
+      "cutout": "flood_bg",
+      "width": 512,
+      "height": 512,
+      "seed": 202636,
+      "prompt": "Cute 3D clay golden Christmas gift ticket voucher tied with red satin ribbon and holly berry, cozy miniature style, isolated on pure solid white background, studio lighting, no text"
+    }
+  ]
+}

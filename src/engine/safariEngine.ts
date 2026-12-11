@@ -1,4 +1,5 @@
 import { getAnimalProfile } from '../data/animals'
+import { pickSantaManagerBubble } from '../data/narrator'
 import type {
   AnimalProfile,
   MarketSnapshot,
@@ -7,6 +8,11 @@ import type {
   TimePhaseOverride,
   WeatherOverride,
 } from '../types/market'
+import {
+  getSantaAccessoryForStock,
+  WORLDS,
+  type ActiveWorldId,
+} from '../worlds/worldRegistry'
 import {
   drawAnt,
   drawCompanyAnimal,
@@ -147,6 +153,7 @@ interface Particle {
 export interface SafariEngineOptions {
   onSelectStock: (stock: StockItem) => void
   onStats?: (fps: number) => void
+  onClickSanta?: () => void
 }
 
 const ANT_COLONY = { x: 290, y: 270 }
@@ -175,6 +182,12 @@ export class SafariEngine {
     facing: 1,
     phase: 0,
   }
+
+  private worldId: ActiveWorldId = 'safari'
+  private santaBubbleText = '호호호! 산타마을에 오신 것을 환영해요!'
+  private santaBubbleTimer = 0
+  private santaBubbleStep = 0
+  private santaBubbleVisible = true
 
   private selectedCode: string | null = null
   private watchlist = new Set<string>()
@@ -337,6 +350,42 @@ export class SafariEngine {
     this.watchlist = new Set(codes)
   }
 
+  setWorld(worldId: ActiveWorldId): void {
+    if (this.worldId === worldId) return
+    this.worldId = worldId
+    this.sprites.preloadWorld(worldId)
+    if (worldId === 'santa') {
+      const phase = getKstTimePhase(this.timeOverride)
+      this.santaBubbleStep = 0
+      this.santaBubbleText = pickSantaManagerBubble(this.snapshot, phase, 0)
+      this.santaBubbleTimer = 0
+      this.santaBubbleVisible = true
+    }
+  }
+
+  triggerSupportCelebration(): void {
+    for (let i = 0; i < 28; i++) {
+      const a = this.animals[i % Math.max(1, this.animals.length)]
+      const cx = a ? a.x : 960 + (Math.random() - 0.5) * 400
+      const cy = a ? a.y - 20 : 540 + (Math.random() - 0.5) * 200
+      this.particles.push({
+        x: cx + (Math.random() - 0.5) * 40,
+        y: cy + (Math.random() - 0.5) * 30,
+        vx: (Math.random() - 0.5) * 48,
+        vy: -30 - Math.random() * 45,
+        life: 0,
+        maxLife: 1.4 + Math.random() * 0.8,
+        size: 3 + Math.random() * 3,
+        color: i % 3 === 0 ? '#fbbf24' : i % 3 === 1 ? '#f87171' : '#34d399',
+      })
+    }
+    if (this.worldId === 'santa') {
+      this.santaBubbleText = '호호호! 따뜻한 크리스마스 선물 정말 고마워요!'
+      this.santaBubbleTimer = 0
+      this.santaBubbleVisible = true
+    }
+  }
+
   setShowForces(v: boolean): void {
     this.showForces = v
   }
@@ -487,6 +536,18 @@ export class SafariEngine {
 
   private handleClick(clientX: number, clientY: number): void {
     const pt = this.screenToWorld(clientX, clientY)
+    if (this.worldId === 'santa') {
+      const santaDist = Math.hypot(pt.x - 1060, pt.y - 545)
+      if (santaDist < 58) {
+        const phase = getKstTimePhase(this.timeOverride)
+        this.santaBubbleStep += 1
+        this.santaBubbleText = pickSantaManagerBubble(this.snapshot, phase, this.santaBubbleStep)
+        this.santaBubbleTimer = 0
+        this.santaBubbleVisible = true
+        this.opts.onClickSanta?.()
+        return
+      }
+    }
     let best: AnimalAgent | null = null
     let bestDist = 55
     for (const a of this.animals) {
@@ -738,6 +799,16 @@ export class SafariEngine {
     this.camZoom = clampedLive.zoom
 
     this.dialogues.update(dt, this.animals, this.snapshot, phase)
+
+    if (this.worldId === 'santa') {
+      this.santaBubbleTimer += rawDt
+      if (this.santaBubbleTimer > 9.5) {
+        this.santaBubbleTimer = 0
+        this.santaBubbleStep += 1
+        this.santaBubbleText = pickSantaManagerBubble(this.snapshot, phase, this.santaBubbleStep)
+        this.santaBubbleVisible = true
+      }
+    }
   }
 
   private render(): void {
@@ -756,8 +827,13 @@ export class SafariEngine {
     ctx.scale(this.camZoom, this.camZoom)
     ctx.translate(-this.camX, -this.camY)
 
-    this.drawEnvironment(ctx, phase)
-    this.drawLandmarks(ctx, phase)
+    if (this.worldId === 'santa') {
+      this.drawSantaEnvironment(ctx, phase)
+      this.drawSantaLandmarks(ctx, phase)
+    } else {
+      this.drawEnvironment(ctx, phase)
+      this.drawLandmarks(ctx, phase)
+    }
 
     // Draw particles
     for (const p of this.particles) {
@@ -778,15 +854,27 @@ export class SafariEngine {
         Math.min(this.ants.length, Math.round((12 + Math.min(22, Math.abs(flow?.personalEok ?? 500) / 180)) * this.density))
       )
       const antImg = this.sprites.get('inv:ant')
+      const giftImg = this.worldId === 'santa' ? this.sprites.get('santa:prop:gift_box') : null
       for (let i = 0; i < activeAnts; i++) {
         const ant = this.ants[i]
         if (antImg) {
           this.drawSpriteAnimated(ctx, antImg, ant.x, ant.y + 8, 22, 1, ant.phase, 'walk', false, false)
           if (ant.carryingCoin) {
-            ctx.fillStyle = '#fbbf24'
-            ctx.beginPath()
-            ctx.arc(ant.x + 2, ant.y - 12, 2.8, 0, Math.PI * 2)
-            ctx.fill()
+            if (this.worldId === 'santa') {
+              if (giftImg) {
+                ctx.drawImage(giftImg, ant.x - 5, ant.y - 20, 12, 12)
+              } else {
+                ctx.fillStyle = '#ef4444'
+                ctx.fillRect(ant.x - 3, ant.y - 16, 7, 7)
+                ctx.fillStyle = '#fbbf24'
+                ctx.fillRect(ant.x - 0.5, ant.y - 16, 2, 7)
+              }
+            } else {
+              ctx.fillStyle = '#fbbf24'
+              ctx.beginPath()
+              ctx.arc(ant.x + 2, ant.y - 12, 2.8, 0, Math.PI * 2)
+              ctx.fill()
+            }
           }
         } else {
           drawAnt(ctx, ant.x, ant.y, 0, ant.phase, ant.carryingCoin, 1.05)
@@ -837,6 +925,9 @@ export class SafariEngine {
           tradeStop: a.stock.tradeStop,
         })
       }
+      if (this.worldId === 'santa') {
+        this.drawSantaAnimalAccessory(ctx, a)
+      }
       this.drawAnimalLabel(ctx, a)
     }
 
@@ -867,6 +958,12 @@ export class SafariEngine {
         const elImg = this.sprites.get(el.isMammoth ? 'inv:mammoth' : 'inv:elephant')
         if (elImg) {
           this.drawSpriteAnimated(ctx, elImg, el.x, el.y + 20 * el.scale, 86 * el.scale, el.facing, el.phase, 'walk', false, false)
+          if (this.worldId === 'santa') {
+            const gift = this.sprites.get('santa:prop:gift_box')
+            if (gift) {
+              ctx.drawImage(gift, el.x - 13 * el.scale, el.y - 30 * el.scale, 26 * el.scale, 26 * el.scale)
+            }
+          }
         } else {
           drawElephantOrMammoth(ctx, el.x, el.y, el.facing, el.phase, el.isMammoth, el.scale)
         }
@@ -892,6 +989,12 @@ export class SafariEngine {
             ctx.fill()
           }
           this.drawSpriteAnimated(ctx, droneImg, d.x, d.y + 16, 42, 1, d.phase, 'hover', false, false)
+          if (this.worldId === 'santa') {
+            const gift = this.sprites.get('santa:prop:gift_box')
+            if (gift) {
+              ctx.drawImage(gift, d.x - 9, d.y + 12 + Math.sin(d.phase) * 3, 18, 18)
+            }
+          }
         } else {
           drawProgramDrone(ctx, d.x, d.y, d.phase, d.scanning, 1)
         }
@@ -908,6 +1011,12 @@ export class SafariEngine {
           ctx.ellipse(e.x, e.y + 58 * e.scale, 18 * e.scale, 6 * e.scale, 0, 0, Math.PI * 2)
           ctx.fill()
           this.drawSpriteAnimated(ctx, eagleImg, e.x, e.y + 18, 62 * e.scale, e.vx >= 0 ? 1 : -1, e.phase, 'fly', false, false)
+          if (this.worldId === 'santa') {
+            const hat = this.sprites.get('santa:prop:santa_hat')
+            if (hat) {
+              ctx.drawImage(hat, e.x - 10 * e.scale, e.y - 28 * e.scale, 20 * e.scale, 20 * e.scale)
+            }
+          }
         } else {
           drawEagle(ctx, e.x, e.y, e.vx >= 0 ? 1 : -1, e.phase, e.scale)
         }
@@ -917,8 +1026,12 @@ export class SafariEngine {
     // Speech bubbles above animals
     this.drawSpeechBubbles(ctx)
 
-    // Foreground Weather Effects (Rain, Windy Leaves, Fog)
-    this.drawWeatherForeground(ctx, phase)
+    // Foreground Weather Effects (Rain, Windy Leaves, Fog) or Santa Snow
+    if (this.worldId === 'santa') {
+      this.drawSantaWeatherForeground(ctx, phase)
+    } else {
+      this.drawWeatherForeground(ctx, phase)
+    }
 
     ctx.restore()
   }
@@ -1553,6 +1666,272 @@ export class SafariEngine {
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'
     ctx.fillText(label, a.x, ly + h / 2 + 0.5)
+    ctx.restore()
+  }
+
+  private drawSantaEnvironment(ctx: CanvasRenderingContext2D, phase: Exclude<TimePhaseOverride, 'auto'>): void {
+    const bgKey =
+      phase === 'night'
+        ? 'santa:bg:night'
+        : phase === 'afterhours'
+          ? 'santa:bg:sunset'
+          : 'santa:bg:day'
+    const bgImg = this.sprites.get(bgKey) ?? this.sprites.get('santa:bg:day') ?? this.sprites.get('bg:day')
+    if (bgImg) {
+      ctx.drawImage(bgImg, 0, 0, WORLD_W, WORLD_H)
+    } else {
+      const grad = ctx.createLinearGradient(0, 0, 0, WORLD_H)
+      grad.addColorStop(0, phase === 'night' ? '#0f172a' : '#dbeafe')
+      grad.addColorStop(0.5, phase === 'night' ? '#1e293b' : '#f1f5f9')
+      grad.addColorStop(1, phase === 'night' ? '#1e293b' : '#e2e8f0')
+      ctx.fillStyle = grad
+      ctx.fillRect(0, 0, WORLD_W, WORLD_H)
+    }
+
+    // Subtle day/night lighting tint & twinkling night stars
+    if (phase === 'night') {
+      ctx.save()
+      for (let i = 0; i < 24; i++) {
+        const sx = (i * 193 + 71) % WORLD_W
+        const sy = 25 + ((i * 67) % 165)
+        const twinkle = 0.35 + 0.65 * Math.abs(Math.sin(this.worldClock * 1.8 + i))
+        ctx.fillStyle = `rgba(254, 249, 195, ${twinkle.toFixed(2)})`
+        ctx.beginPath()
+        ctx.arc(sx, sy, i % 3 === 0 ? 2.4 : 1.5, 0, Math.PI * 2)
+        ctx.fill()
+      }
+      ctx.restore()
+    } else {
+      const sunGrad = ctx.createRadialGradient(960, 120, 20, 960, 160, 760)
+      sunGrad.addColorStop(0, phase === 'afterhours' ? 'rgba(251, 146, 60, 0.22)' : 'rgba(254, 249, 195, 0.22)')
+      sunGrad.addColorStop(1, 'rgba(254, 249, 195, 0)')
+      ctx.fillStyle = sunGrad
+      ctx.fillRect(0, 0, WORLD_W, WORLD_H)
+    }
+
+    // Frozen pond ice shimmer
+    ctx.save()
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)'
+    ctx.lineWidth = 1.6
+    for (const [px, py, rx, ry] of [
+      [380, 920, 56, 16],
+      [1460, 930, 62, 18],
+    ]) {
+      const pulse = (Math.sin(this.worldClock * 1.6 + px) + 1) * 0.5
+      ctx.globalAlpha = 0.22 + pulse * 0.32
+      ctx.beginPath()
+      ctx.ellipse(px, py, rx, ry, 0, 0, Math.PI * 2)
+      ctx.stroke()
+    }
+    ctx.restore()
+
+    // Santa's sleigh gliding across the sky
+    const sleighX = ((this.worldClock * 68) % (WORLD_W + 320)) - 160
+    const sleighY = 128 + Math.sin(this.worldClock * 1.4) * 18
+    const sleighImg = this.sprites.get('santa:env:santa_sleigh')
+    if (sleighImg) {
+      ctx.save()
+      for (let t = 1; t <= 4; t++) {
+        ctx.fillStyle = `rgba(253, 224, 71, ${(0.45 - t * 0.09).toFixed(2)})`
+        ctx.beginPath()
+        ctx.arc(sleighX - t * 24, sleighY + Math.sin(this.worldClock * 4 + t) * 4, 3.5 - t * 0.5, 0, Math.PI * 2)
+        ctx.fill()
+      }
+      ctx.drawImage(sleighImg, sleighX - 68, sleighY - 46, 136, 92)
+      ctx.restore()
+    }
+  }
+
+  private drawSantaLandmarks(ctx: CanvasRenderingContext2D, phase: string): void {
+    const signs = WORLDS.santa.signposts
+
+    // 1. Santa's House (upper left hill) with chimney smoke
+    const houseImg = this.sprites.get('santa:env:santa_house')
+    if (houseImg) {
+      this.drawSpriteAnimated(ctx, houseImg, 250, 320, 148, 1, 0, 'idle', false, false)
+    }
+    this.drawChimneySmoke(ctx, 290, 212)
+
+    // 2. Gift Factory (upper right hill) with chimney smoke
+    const factoryImg = this.sprites.get('santa:env:gift_factory')
+    if (factoryImg) {
+      this.drawSpriteAnimated(ctx, factoryImg, 1655, 330, 154, 1, 0, 'idle', false, false)
+    }
+    this.drawChimneySmoke(ctx, 1690, 218)
+
+    // 3. Cozy Cottage (bottom right)
+    const cottageImg = this.sprites.get('santa:env:cozy_cottage')
+    if (cottageImg) {
+      this.drawSpriteAnimated(ctx, cottageImg, 1765, 1020, 132, 1, 0, 'idle', false, false)
+    }
+    this.drawChimneySmoke(ctx, 1795, 925)
+    if (phase === 'night') {
+      ctx.save()
+      ctx.fillStyle = 'rgba(251, 191, 36, 0.25)'
+      for (const [gx, gy, gr] of [
+        [250, 285, 42],
+        [1655, 295, 44],
+        [1765, 985, 36],
+      ]) {
+        ctx.beginPath()
+        ctx.arc(gx, gy, gr, 0, Math.PI * 2)
+        ctx.fill()
+      }
+      ctx.restore()
+    }
+
+    // 4. Christmas Trees with twinkling fairy lights
+    const treeImg = this.sprites.get('santa:env:christmas_tree')
+    for (const [tx, ty, size] of [
+      [960, 520, 128],
+      [525, 395, 96],
+    ] as const) {
+      if (treeImg) {
+        this.drawSpriteAnimated(ctx, treeImg, tx, ty, size, 1, 0, 'idle', false, false)
+      }
+      ctx.save()
+      const colors = ['#fde047', '#f87171', '#38bdf8', '#4ade80']
+      for (let i = 0; i < 6; i++) {
+        const twinkle = 0.4 + 0.6 * Math.abs(Math.sin(this.worldClock * 3.2 + i * 1.1 + tx))
+        ctx.globalAlpha = phase === 'night' ? twinkle : twinkle * 0.75
+        ctx.fillStyle = colors[i % colors.length]
+        const ox = ((i % 3) - 1) * (size * 0.16)
+        const oy = -size * (0.28 + Math.floor(i / 3) * 0.22)
+        ctx.beginPath()
+        ctx.arc(tx + ox, ty + oy, 3.6, 0, Math.PI * 2)
+        ctx.fill()
+      }
+      ctx.restore()
+    }
+
+    // 5. Snowman
+    const snowmanImg = this.sprites.get('santa:env:snowman')
+    if (snowmanImg) {
+      this.drawSpriteAnimated(ctx, snowmanImg, 640, 815, 76, 1, 0, 'idle', false, false)
+    }
+
+    // 6. Themed Signposts (preserving exact market zone coordinates)
+    const giftImg = this.sprites.get('santa:prop:gift_box')
+    if (giftImg) {
+      this.drawSpriteAnimated(ctx, giftImg, ANT_COLONY.x, ANT_COLONY.y + 18, 56, 1, 0, 'idle', false, false)
+    }
+    this.drawSignpost(ctx, ANT_COLONY.x, ANT_COLONY.y - 54, signs.ants, '#fef2f2', '#991b1b')
+    this.drawSignpost(ctx, INSTITUTION_RIDGE.x, INSTITUTION_RIDGE.y - 48, signs.institution, '#eff6ff', '#1e3a8a')
+
+    ctx.save()
+    ctx.translate(TRADE_STOP_ZONE.x, TRADE_STOP_ZONE.y)
+    ctx.strokeStyle = '#fbbf24'
+    ctx.lineWidth = 3.5
+    ctx.setLineDash([12, 8])
+    ctx.beginPath()
+    ctx.roundRect(-95, -55, 190, 90, 14)
+    ctx.stroke()
+    ctx.setLineDash([])
+    this.drawSignpost(ctx, 0, 26, signs.tradeStop, '#fef3c7', '#92400e')
+    ctx.restore()
+
+    ctx.save()
+    ctx.translate(DELIST_ZONE.x, DELIST_ZONE.y)
+    this.drawSignpost(ctx, 0, 20, signs.delist, '#e2e8f0', '#334155')
+    ctx.restore()
+
+    // 7. Santa Manager Character (산타 관리인) with gentle idle animation & speech bubble
+    const santaImg = this.sprites.get('santa:char:santa_manager')
+    const santaX = 1060
+    const santaY = 565
+    if (santaImg) {
+      this.drawSpriteAnimated(ctx, santaImg, santaX, santaY, 92, 1, this.worldClock * 2.2, 'idle', false, false)
+    } else {
+      ctx.save()
+      ctx.fillStyle = '#dc2626'
+      ctx.beginPath()
+      ctx.arc(santaX, santaY - 26, 22, 0, Math.PI * 2)
+      ctx.fill()
+      ctx.restore()
+    }
+    this.drawSignpost(ctx, santaX, santaY + 18, '🎅 산타 관리인', '#fee2e2', '#991b1b')
+    if (this.santaBubbleVisible && this.santaBubbleText) {
+      this.drawSantaBubble(ctx, santaX, santaY - 96, this.santaBubbleText)
+    }
+  }
+
+  private drawChimneySmoke(ctx: CanvasRenderingContext2D, x: number, y: number): void {
+    ctx.save()
+    for (let i = 0; i < 4; i++) {
+      const t = (this.worldClock * 0.42 + i * 0.25) % 1
+      const sx = x + Math.sin(this.worldClock * 1.5 + i) * 10 + t * 14
+      const sy = y - t * 52
+      ctx.globalAlpha = (1 - t) * 0.42
+      ctx.fillStyle = '#f8fafc'
+      ctx.beginPath()
+      ctx.arc(sx, sy, 6 + t * 10, 0, Math.PI * 2)
+      ctx.fill()
+    }
+    ctx.restore()
+  }
+
+  private drawSantaBubble(ctx: CanvasRenderingContext2D, x: number, y: number, text: string): void {
+    ctx.save()
+    ctx.font = '700 13px "Noto Sans KR", sans-serif'
+    const maxW = 290
+    const textW = Math.min(maxW, ctx.measureText(text).width)
+    const padX = 14
+    const w = textW + padX * 2
+    const h = 34
+    const bx = Math.max(20, Math.min(WORLD_W - w - 20, x - w / 2))
+    const by = Math.max(20, y - h)
+
+    ctx.fillStyle = 'rgba(255, 251, 235, 0.96)'
+    ctx.strokeStyle = '#dc2626'
+    ctx.lineWidth = 2
+    ctx.beginPath()
+    ctx.roundRect(bx, by, w, h, 12)
+    ctx.fill()
+    ctx.stroke()
+
+    ctx.fillStyle = '#7f1d1d'
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    ctx.fillText(text, bx + w / 2, by + h / 2 + 0.5, maxW)
+    ctx.restore()
+  }
+
+  private drawSantaAnimalAccessory(ctx: CanvasRenderingContext2D, a: AnimalAgent): void {
+    const acc = getSantaAccessoryForStock(a.stock.code, a.profile.species)
+    const bob = Math.abs(Math.sin(a.phase)) * 2.5
+    const s = a.scale
+    if (acc === 'santa_hat') {
+      const img = this.sprites.get('santa:prop:santa_hat')
+      if (img) {
+        ctx.drawImage(img, a.x - 14 * s, a.y - 52 * s - bob, 28 * s, 26 * s)
+      }
+    } else if (acc === 'red_scarf') {
+      const img = this.sprites.get('santa:prop:red_scarf')
+      if (img) {
+        ctx.drawImage(img, a.x - 15 * s, a.y - 16 * s - bob * 0.5, 30 * s, 18 * s)
+      }
+    } else if (acc === 'rudolph') {
+      const img = this.sprites.get('santa:prop:rudolph_antlers')
+      if (img) {
+        ctx.drawImage(img, a.x - 16 * s, a.y - 54 * s - bob, 32 * s, 24 * s)
+      }
+    }
+  }
+
+  private drawSantaWeatherForeground(ctx: CanvasRenderingContext2D, phase: Exclude<TimePhaseOverride, 'auto'>): void {
+    // Mobile-optimized snow count based on density
+    const count = Math.round(65 * this.density)
+    ctx.save()
+    ctx.fillStyle = phase === 'night' ? 'rgba(241, 245, 249, 0.85)' : 'rgba(255, 255, 255, 0.88)'
+    for (let i = 0; i < count; i++) {
+      const speedY = 38 + (i % 5) * 14
+      const sx = ((i * 197 + Math.sin(this.worldClock * 0.9 + i) * 34 + this.worldClock * 16) % (WORLD_W + 60)) - 30
+      const sy = ((i * 113 + this.worldClock * speedY) % (WORLD_H + 40)) - 20
+      const r = 1.8 + (i % 3) * 1.1
+      ctx.beginPath()
+      ctx.arc(sx < 0 ? sx + WORLD_W : sx, sy, r, 0, Math.PI * 2)
+      ctx.fill()
+    }
     ctx.restore()
   }
 

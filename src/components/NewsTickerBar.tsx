@@ -1,18 +1,26 @@
 import React, { useEffect, useMemo, useState } from 'react'
 import { Radio, SkipForward, Volume2, VolumeX } from 'lucide-react'
-import { buildSafariNarrations } from '../data/narrator'
+import { buildSafariNarrations, buildSantaNarrations } from '../data/narrator'
 import type { ForestSupport } from '../useForestSupport'
 import type { MarketSnapshot, TimePhaseOverride, WeatherOverride } from '../types/market'
+import type { ActiveWorldId } from '../worlds/worldRegistry'
 
 interface NewsTickerBarProps {
   forestSupport?: ForestSupport | null
+  worldId: ActiveWorldId
   snapshot: MarketSnapshot | null
   phase: Exclude<TimePhaseOverride, 'auto'>
   weather: Exclude<WeatherOverride, 'auto'>
 }
 
-export const NewsTickerBar: React.FC<NewsTickerBarProps> = ({ snapshot, phase, weather, forestSupport }) => {
-  const items = useMemo(() => buildSafariNarrations(snapshot, phase, weather), [snapshot, phase, weather])
+export const NewsTickerBar: React.FC<NewsTickerBarProps> = ({ worldId, snapshot, phase, weather, forestSupport }) => {
+  const items = useMemo(
+    () =>
+      worldId === 'santa'
+        ? buildSantaNarrations(snapshot, phase, weather)
+        : buildSafariNarrations(snapshot, phase, weather),
+    [worldId, snapshot, phase, weather]
+  )
   const [idx, setIdx] = useState(0)
   const [ttsOn, setTtsOn] = useState(false)
   const [feedOpen, setFeedOpen] = useState(false)

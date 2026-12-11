@@ -1,14 +1,18 @@
 import React, { useMemo, useState } from 'react'
-import { Eye, EyeOff, Maximize2, Search, Settings, Star, Volume2, VolumeX, BookOpen } from 'lucide-react'
+import { Eye, EyeOff, Gift, Heart, Maximize2, Search, Settings, Star, Volume2, VolumeX, BookOpen } from 'lucide-react'
 import type { MarketSnapshot, MarketType, StockItem } from '../types/market'
+import { VISIBLE_WORLD_LIST, WORLDS, type ActiveWorldId } from '../worlds/worldRegistry'
 
 interface TopBarProps {
   market: MarketType
+  worldId: ActiveWorldId
   snapshot: MarketSnapshot | null
   searchQuery: string
   onSearchChange: (q: string) => void
   onSelectStock: (s: StockItem) => void
   onChangeMarket: (m: MarketType) => void
+  onChangeWorld: (w: ActiveWorldId) => void
+  onOpenSupport: () => void
   showForces: boolean
   onToggleForces: () => void
   watchlistCount: number
@@ -22,11 +26,14 @@ interface TopBarProps {
 
 export const TopBar: React.FC<TopBarProps> = ({
   market,
+  worldId,
   snapshot,
   searchQuery,
   onSearchChange,
   onSelectStock,
   onChangeMarket,
+  onChangeWorld,
+  onOpenSupport,
   showForces,
   onToggleForces,
   watchlistCount,
@@ -68,18 +75,20 @@ export const TopBar: React.FC<TopBarProps> = ({
       })
     : '--:--:--'
 
+  const activeWorld = WORLDS[worldId]
+
   return (
-    <header className="topbar">
+    <header className={`topbar world-${worldId}`} style={{ background: activeWorld.topBarBg }}>
       <div className="topbar-left">
         <div className="brand">
-          <span className="brand-emoji">🦁</span>
+          <span className="brand-emoji">{activeWorld.emoji}</span>
           <div>
-            <div className="brand-title">증권의 숲</div>
-            <div className="brand-sub">STOCK SAFARI</div>
+            <div className="brand-title">{worldId === 'santa' ? '산타마을' : '증권의 숲'}</div>
+            <div className="brand-sub">{activeWorld.subtitle}</div>
           </div>
         </div>
 
-        <div className="market-switch" role="group" aria-label="시장 선택">
+        <div className="market-switch" role="group" aria-label="증시 선택">
           <button
             className={market === 'KOSPI' ? 'active' : ''}
             onClick={() => onChangeMarket('KOSPI')}
@@ -92,6 +101,21 @@ export const TopBar: React.FC<TopBarProps> = ({
           >
             KOSDAQ
           </button>
+        </div>
+
+        <div className="world-switch" role="group" aria-label="월드 선택">
+          {VISIBLE_WORLD_LIST.map((w) => (
+            <button
+              key={w.id}
+              className={worldId === w.id ? 'active' : ''}
+              style={worldId === w.id ? { background: w.accentColor, color: '#fff' } : undefined}
+              onClick={() => onChangeWorld(w.id as ActiveWorldId)}
+              title={`${w.name} 월드로 전환`}
+            >
+              <span>{w.emoji}</span>
+              <span>{w.name}</span>
+            </button>
+          ))}
         </div>
 
         {idx && (
@@ -158,6 +182,15 @@ export const TopBar: React.FC<TopBarProps> = ({
         <button className="top-btn" onClick={onOpenGlossary} title="주식 기초 용어 학습">
           <BookOpen size={15} />
           <span className="hide-mobile">용어</span>
+        </button>
+
+        <button
+          className={`top-btn support-btn ${worldId === 'santa' ? 'santa-support' : ''}`}
+          onClick={onOpenSupport}
+          title={activeWorld.support.modalTitle}
+        >
+          {worldId === 'santa' ? <Gift size={15} /> : <Heart size={15} />}
+          <span className="hide-mobile">{activeWorld.support.buttonLabel}</span>
         </button>
 
         <button className="top-btn icon-only" onClick={onToggleMute} title={muted ? '소리 켜기' : '음소거'}>

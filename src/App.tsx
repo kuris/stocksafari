@@ -9,12 +9,14 @@ import { NewsTickerBar } from './components/NewsTickerBar'
 import { ObservationControls } from './components/ObservationControls'
 import { RateGauge } from './components/RateGauge'
 import { StockDetailPanel } from './components/StockDetailPanel'
+import { SupportModal } from './components/SupportModal'
 import { TopBar } from './components/TopBar'
 import { getAnimalProfile } from './data/animals'
 import { createTestMarketSnapshot, type TestScenarioId } from './data/mockData'
 import { SafariAudioManager } from './engine/audio'
 import type { DialogueFrequency } from './engine/dialogueManager'
 import { getKstTimePhase, resolveWeather, SafariEngine } from './engine/safariEngine'
+import { loadSavedWorld, saveSelectedWorld, type ActiveWorldId } from './worlds/worldRegistry'
 import type {
   MarketSnapshot,
   MarketType,
@@ -34,6 +36,9 @@ export const App: React.FC = () => {
   const audioRef = useRef<SafariAudioManager | null>(null)
 
   const [market, setMarket] = useState<MarketType>('KOSPI')
+  const [worldId, setWorldId] = useState<ActiveWorldId>(() => loadSavedWorld())
+  const [worldTransition, setWorldTransition] = useState(false)
+  const [supportOpen, setSupportOpen] = useState(false)
   const [snapshot, setSnapshot] = useState<MarketSnapshot | null>(null)
   const [apiError, setApiError] = useState<string | null>(null)
 
@@ -76,6 +81,7 @@ export const App: React.FC = () => {
   // Initialize AudioManager
   useEffect(() => {
     const mgr = new SafariAudioManager(audioSettings)
+    mgr.setWorld(worldId)
     audioRef.current = mgr
     const unlock = () => mgr.unlock()
     window.addEventListener('pointerdown', unlock, { once: true })
@@ -116,14 +122,27 @@ export const App: React.FC = () => {
     const engine = new SafariEngine(canvasRef.current, {
       onSelectStock: handleSelectStock,
       onStats: (f) => setFps(f),
+      onClickSanta: () => audioRef.current?.playEffect('santa_appear'),
     })
     engine.setWatchlist(watchlist)
+    engine.setWorld(worldId)
     engineRef.current = engine
     return () => {
       engine.dispose()
       engineRef.current = null
     }
   }, [handleSelectStock])
+
+  const handleChangeWorld = useCallback((nextWorld: ActiveWorldId) => {
+    if (nextWorld === worldId) return
+    saveSelectedWorld(nextWorld)
+    setWorldTransition(true)
+    setWorldId(nextWorld)
+    engineRef.current?.setWorld(nextWorld)
+    audioRef.current?.setWorld(nextWorld)
+    audioRef.current?.playEffect(nextWorld === 'santa' ? 'sleigh_bells' : 'world_switch')
+    setTimeout(() => setWorldTransition(false), 360)
+  }, [worldId])
 
   // Sync engine settings
   useEffect(() => {
@@ -247,6 +266,7 @@ export const App: React.FC = () => {
       {!uiHidden && (
         <TopBar
           market={market}
+          worldId={worldId}
           snapshot={snapshot}
           searchQuery={searchQuery}
           onSearchChange={setSearchQuery}
@@ -258,6 +278,11 @@ export const App: React.FC = () => {
             audioRef.current?.playEffect('click')
             setSelectedStock(null)
             setMarket(m)
+          }}
+          onChangeWorld={handleChangeWorld}
+          onOpenSupport={() => {
+            audioRef.current?.playEffect('click')
+            setSupportOpen(true)
           }}
           showForces={showForces}
           onToggleForces={() => setShowForces((v) => !v)}
@@ -271,7 +296,7 @@ export const App: React.FC = () => {
         />
       )}
 
-      <main className="safari-stage">
+      <main className={`safari-stage ${worldTransition ? 'world-transitioning' : ''}`}>
         <canvas ref={canvasRef} className="safari-canvas" />
 
         {!uiHidden && <RateGauge />}
@@ -279,6 +304,7 @@ export const App: React.FC = () => {
         {!uiHidden && (
           <NewsTickerBar
             forestSupport={forestSupport}
+            worldId={worldId}
             snapshot={snapshot}
             phase={getKstTimePhase(timeOverride)}
             weather={resolveWeather(weatherOverride, snapshot, getKstTimePhase(timeOverride))}
@@ -382,6 +408,16 @@ export const App: React.FC = () => {
       )}
 
       <GlossaryModal open={glossaryOpen} onClose={() => setGlossaryOpen(false)} />
+
+      <SupportModal
+        open={supportOpen}
+        worldId={worldId}
+        onClose={() => setSupportOpen(false)}
+        onSendSupport={() => {
+          audioRef.current?.playEffect(worldId === 'santa' ? 'gift_deliver' : 'click')
+          engineRef.current?.triggerSupportCelebration()
+        }}
+      />
 
       <DebugPanel
         open={debugOpen}

@@ -84,3 +84,106 @@ export function buildSafariNarrations(
 
   return lines
 }
+
+export function buildSantaNarrations(
+  snap: MarketSnapshot | null,
+  phase: Exclude<TimePhaseOverride, 'auto'>,
+  weather: Exclude<WeatherOverride, 'auto'>
+): Array<{ tag: string; text: string }> {
+  if (!snap) {
+    return [{ tag: '산타 관리인', text: '호호호! 산타마을에 눈이 내리고 있어요. 오늘 증시 선물 보따리를 확인하는 중입니다.' }]
+  }
+
+  const { index, breadth, investorFlow, stocks } = snap
+  const prefix = snap.isTestData ? '[테스트] ' : ''
+  const idxDir =
+    index.changeRate >= 1.0
+      ? '호호호! 오늘은 눈 덮인 언덕 위로 올라가는 동물들이 많군요!'
+      : index.changeRate > 0.1
+        ? '따뜻한 햇살 아래 언덕을 향해 발걸음을 옮기는 친구들이 보이네요.'
+        : index.changeRate <= -1.0
+          ? '오늘은 얼어붙은 연못 쪽에서 차분히 쉬어가는 동물들이 많군요.'
+          : index.changeRate < -0.1
+            ? '눈 내리는 마을에서 잠시 숨을 고르며 연못가를 산책하고 있어요.'
+            : '마을 중앙 크리스마스트리 주변에 친구들이 고르게 모여 있네요.'
+
+  const topGainer = [...stocks].sort((a, b) => b.changeRate - a.changeRate)[0]
+  const topTurnover = [...stocks].sort((a, b) => b.tradingValueEok - a.tradingValueEok)[0]
+
+  const lines: Array<{ tag: string; text: string }> = [
+    {
+      tag: '산타 시황',
+      text: `${prefix}${index.name} ${index.closePrice.toLocaleString('ko-KR', { maximumFractionDigits: 2 })}(${index.changeRate > 0 ? '+' : ''}${index.changeRate.toFixed(2)}%) — ${idxDir}`,
+    },
+    {
+      tag: '수급 선물',
+      text: `${prefix}${
+        investorFlow.foreignEok >= 0
+          ? `외국인 독수리들이 마을에 선물(${fmtEok(investorFlow.foreignEok)})을 가져오고 있어요!`
+          : `외국인 독수리들이 오늘은 선물 보따리(${fmtEok(investorFlow.foreignEok)})를 잠시 정리 중이네요.`
+      } ${
+        investorFlow.personalEok >= 0
+          ? `개미 요정들은 ${fmtEok(investorFlow.personalEok)} 규모로 부지런히 선물을 모으고 있어요.`
+          : `개미 요정들이 오늘은 선물 꾸러미(${fmtEok(investorFlow.personalEok)})를 조금 내려놓고 있네요.`
+      }`,
+    },
+    {
+      tag: '마을 분포',
+      text: `${prefix}현재 ${snap.market} 산타마을에는 상승 ${breadth.rise.toLocaleString()}종목, 보합 ${breadth.steady.toLocaleString()}종목, 하락 ${breadth.fall.toLocaleString()}종목이 함께하고 있습니다. (기관 ${fmtEok(investorFlow.institutionalEok)}, 프로그램 ${fmtEok(investorFlow.programTotalEok)})`,
+    },
+  ]
+
+  if (topGainer) {
+    const p = getAnimalProfile(topGainer.code, topGainer.name)
+    lines.push({
+      tag: '언덕 위 친구',
+      text: `${prefix}${topGainer.name}(${p.speciesKo})가 ${topGainer.changeRate > 0 ? '+' : ''}${topGainer.changeRate.toFixed(2)}%로 눈 덮인 언덕 위에서 반짝이고 있어요!`,
+    })
+  }
+
+  if (topTurnover) {
+    const p = getAnimalProfile(topTurnover.code, topTurnover.name)
+    lines.push({
+      tag: '선물 배송',
+      text: `${prefix}거래대금 상위 ${topTurnover.name}(${p.speciesKo}, 약 ${topTurnover.tradingValueEok.toLocaleString()}억원) 주변으로 선물 배송 드론들이 바쁘게 날아다녀요.`,
+    })
+  }
+
+  const envMsg =
+    phase === 'night'
+      ? '호호호! 밤이 찾아온 산타마을, 반짝이는 트리와 오두막 불빛 아래 오늘도 동물 친구들과 편안하게 시장을 지켜봐요.'
+      : weather === 'rain' || weather === 'cloudy'
+        ? '포근한 눈송이가 흩날리는 산타마을, 따뜻한 코코아 한 잔과 함께 오늘의 시장 흐름을 살펴보세요.'
+        : '호호호! 오늘도 동물 친구들과 함께 따뜻하고 평화롭게 산타마을 시장을 지켜봐요.'
+
+  lines.push({ tag: '산타 관리인', text: envMsg })
+
+  return lines
+}
+
+export function pickSantaManagerBubble(
+  snap: MarketSnapshot | null,
+  phase: Exclude<TimePhaseOverride, 'auto'>,
+  step: number
+): string {
+  if (!snap) return '호호호! 산타마을에 오신 것을 환영해요!'
+  const { index, investorFlow, breadth } = snap
+  const candidates: string[] = [
+    index.changeRate >= 0.5
+      ? `호호호! 오늘은 언덕 위로 올라가는 동물들이 많군요! (${index.name} ${index.changeRate > 0 ? '+' : ''}${index.changeRate.toFixed(2)}%)`
+      : index.changeRate <= -0.5
+        ? `연못가에서 잠시 쉬어가는 친구들도 있네요. (${index.name} ${index.changeRate.toFixed(2)}%)`
+        : `마을 중앙에 친구들이 오순도순 모여 있어요! (${index.name} ${index.changeRate >= 0 ? '+' : ''}${index.changeRate.toFixed(2)}%)`,
+    investorFlow.personalEok >= 0
+      ? `개미 요정들이 선물을 부지런히 나르고 있어요! (개인 ${fmtEok(investorFlow.personalEok)})`
+      : `개미 요정들이 오늘은 선물 꾸러미를 조금 내려놓고 있네요. (개인 ${fmtEok(investorFlow.personalEok)})`,
+    investorFlow.foreignEok >= 0
+      ? `외국인 독수리들이 마을에 선물을 가져오고 있어요! (외국인 ${fmtEok(investorFlow.foreignEok)})`
+      : `외국인 독수리들이 하늘을 선회하며 숨을 고르고 있어요. (외국인 ${fmtEok(investorFlow.foreignEok)})`,
+    `상승 ${breadth.rise} · 보합 ${breadth.steady} · 하락 ${breadth.fall}, 기관 ${fmtEok(investorFlow.institutionalEok)} 흐름이에요!`,
+    phase === 'night'
+      ? '반짝이는 밤 불빛 아래 오늘도 편안하게 시장을 지켜봐요!'
+      : '오늘도 동물 친구들과 함께 편안하게 시장을 지켜봐요!',
+  ]
+  return candidates[step % candidates.length]
+}

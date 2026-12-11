@@ -740,21 +740,170 @@ html, body, #root {
 .gl-analogy { margin: 0; font-size: 11px; color: #fde68a; }
 .muted-empty { color: #94a3b8; font-size: 12px; text-align: center; padding: 16px 0; }
 
+/* World Switcher (horizontally scrollable for future worlds) */
+.world-switch {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 999px;
+  padding: 3px;
+  max-width: 320px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.world-switch::-webkit-scrollbar { display: none; }
+.world-switch button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: none;
+  background: transparent;
+  color: #cbd5e1;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 999px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.18s ease, color 0.18s ease, transform 0.15s ease;
+}
+.world-switch button:hover {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.09);
+}
+.world-switch button.active {
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+}
+
+.safari-stage {
+  transition: opacity 0.28s ease, filter 0.28s ease;
+}
+.safari-stage.world-transitioning {
+  opacity: 0.72;
+  filter: brightness(1.12);
+}
+
+.support-btn.santa-support {
+  background: rgba(220, 38, 38, 0.22);
+  border-color: rgba(248, 113, 113, 0.45);
+  color: #fecaca;
+}
+
+/* Support Modal */
+.support-modal { max-width: 420px; }
+.support-modal.santa-theme {
+  border-color: rgba(248, 113, 113, 0.35);
+  background: rgba(26, 20, 38, 0.96);
+}
+.support-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.support-voucher-wrap {
+  display: flex;
+  justify-content: center;
+  padding: 4px 0;
+}
+.support-voucher-img {
+  width: 110px;
+  height: 110px;
+  object-fit: contain;
+  filter: drop-shadow(0 8px 18px rgba(251, 191, 36, 0.25));
+}
+.support-desc {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #e2e8f0;
+}
+.support-perks {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.06);
+  font-size: 12px;
+  color: #cbd5e1;
+}
+.support-action-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: none;
+  border-radius: 12px;
+  padding: 11px 16px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  background: #2563eb;
+  color: #fff;
+}
+.support-action-btn.santa {
+  background: linear-gradient(135deg, #dc2626, #b91c1c);
+}
+.support-complete {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 8px;
+  padding: 8px 0;
+}
+.support-complete-icon {
+  color: #fbbf24;
+}
+.support-complete-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: #fef3c7;
+}
+.support-complete-msg {
+  margin: 0;
+  font-size: 13px;
+  color: #cbd5e1;
+}
+.support-close-btn {
+  margin-top: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+  padding: 7px 20px;
+  border-radius: 999px;
+  cursor: pointer;
+  font-weight: 700;
+}
+
 /* Mobile Responsive */
 @media (max-width: 768px) {
   .hide-mobile { display: none !important; }
   .topbar {
-    padding: 0 8px;
-    gap: 6px;
+    height: auto;
+    padding: 6px 8px;
+    gap: 5px;
+    flex-wrap: wrap;
+  }
+  .topbar-left {
+    width: 100%;
+    justify-content: space-between;
+    gap: 5px;
     overflow-x: auto;
     scrollbar-width: none;
   }
-  .topbar::-webkit-scrollbar { display: none; }
-  .topbar-left, .topbar-right { flex-shrink: 0; gap: 6px; }
+  .topbar-left::-webkit-scrollbar { display: none; }
+  .topbar-right {
+    width: 100%;
+    justify-content: space-between;
+    gap: 5px;
+  }
   .brand-sub { display: none; }
-  .brand-title { font-size: 14px; white-space: nowrap; }
-  .brand-emoji { font-size: 20px; }
-  .market-switch button { padding: 3px 7px; font-size: 11px; }
+  .brand-title { font-size: 13px; white-space: nowrap; }
+  .brand-emoji { font-size: 18px; }
+  .market-switch button, .world-switch button { padding: 3px 7px; font-size: 11px; }
+  .world-switch { max-width: 180px; flex-shrink: 0; }
   .status-badge { white-space: nowrap; font-size: 10px; padding: 2px 6px; }
   .search-wrap input { width: 115px; font-size: 11px; }
   .index-pill { padding: 3px 8px; gap: 5px; font-size: 11px; white-space: nowrap; }
