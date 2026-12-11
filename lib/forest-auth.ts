@@ -1,5 +1,5 @@
 import type { VercelRequest,VercelResponse } from '@vercel/node'
-import { digest,emailKey,isAdmin,open,random,releaseArmed,seal,validEmail } from './forest-core.js'
+import { digest,emailKey,isAdmin,isForestTester,open,random,releaseArmed,seal,validEmail } from './forest-core.js'
 import { db,readyDb,settings } from './forest-db.js'
 
 const sessions='__Host-forest-session', flowCookie='__Host-forest-oauth'
@@ -14,9 +14,9 @@ function cookie(req:VercelRequest,name:string) {
  return matches.length===1 ? matches[0].slice(name.length+1) : ''
 }
 const setCookie=(name:string,value:string,age:number)=>name+'='+value+'; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age='+age
-type Flow={verifier:string;until:number;admin:boolean}
+type Flow={verifier:string;until:number;admin:boolean;pilot?:boolean}
 export function begin(req:VercelRequest,res:VercelResponse,cfg:NonNullable<ReturnType<typeof config>>){
- const f:Flow={verifier:random(),until:Date.now()+600000,admin:req.query.from!=='public'}
+ const f:Flow={verifier:random(),until:Date.now()+600000,admin:req.query.from!=='public'&&req.query.from!=='test',pilot:req.query.from==='test'}
  res.setHeader('Set-Cookie',setCookie(flowCookie,seal(f,cfg.key),600))
  const q=new URLSearchParams({provider:'google',redirect_to:cfg.callback,code_challenge:digest(f.verifier),code_challenge_method:'s256',prompt:'select_account'})
  return res.redirect(303,cfg.authUrl+'/auth/v1/authorize?'+q)
@@ -34,7 +34,9 @@ export async function finish(req:VercelRequest,res:VercelResponse,cfg:NonNullabl
  const user:{id?:string;email?:string;email_confirmed_at?:string;identities?:Array<{provider:string; identity_data?:{email?:string;email_verified?:boolean}}>}=await verified.json()
  const email=emailKey(user.email)
  if(!user.id||!user.email_confirmed_at||!validEmail(email)||!user.identities?.some(i=>i.provider==='google'&&i.identity_data?.email_verified===true&&emailKey(i.identity_data.email)===email))return res.status(403).send('로그인을 완료하지 못했습니다.')
- if(!isAdmin(email)) {
+ if(f.pilot) {
+  if(!isForestTester(email)||!(await settings()).testMode)return res.status(403).send('접근 권한이 없습니다.')
+ } else if(!isAdmin(email)) {
   if(f.admin||!releaseArmed())return res.status(403).send('접근 권한이 없습니다.')
   const s=await settings()
   if(!s.loginOpen||s.testMode)return res.status(403).send('접근 권한이 없습니다.')

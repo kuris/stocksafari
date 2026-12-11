@@ -14,6 +14,14 @@ export const secretMatch = (a: string, b: string) => a.length === b.length && Bu
 export const expires = (start: Date, plan: Plan) => new Date(start.valueOf() + PLANS[plan].days * 86400000)
 export const releaseArmed = () => process.env.FOREST_PUBLIC_RELEASE === 'true'
 export const isAdmin = (email: string) => validEmail(emailKey(email)) && (process.env.FOREST_ADMIN_EMAILS ?? '').split(',').some(e => emailKey(e) === emailKey(email))
+export const forestTesterConfigured = (now=Date.now()) =>
+  Date.parse(process.env.FOREST_TESTER_UNTIL??'')>now &&
+  (process.env.FOREST_TESTER_EMAILS??'').split(',').some(e=>validEmail(emailKey(e)))
+export function isForestTester(email:string,now=Date.now()){
+  const normalized=emailKey(email)
+  return !isAdmin(normalized)&&validEmail(normalized)&&forestTesterConfigured(now)&&
+    (process.env.FOREST_TESTER_EMAILS??'').split(',').some(e=>emailKey(e)===normalized)
+}
 export const purchaseUrl = (s: string|undefined) => {
   try {
     const u = new URL(s ?? '')

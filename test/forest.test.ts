@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {checkedDate,expires,isAdmin,open,seal,purchaseUrl} from '../lib/forest-core'
+import {checkedDate,expires,isAdmin,isForestTester,forestTesterConfigured,open,seal,purchaseUrl} from '../lib/forest-core'
 import {parseLedger} from '../lib/forest-orders'
 import {renderForestAdmin,renderForestLogin} from '../lib/forest-admin-ui'
 import forest from '../api/forest'
@@ -23,6 +23,24 @@ test('관리자 allowlist는 전체 이메일 일치, OAuth 서명 변조 차단
  const token=seal({x:1},'secret');assert.deepEqual(open(token,'secret'),{x:1})
  assert.equal(open('A'+token,'secret'),null)
 })
+test('초대 계정은 만료되는 별도 목록이며 관리자 권한이 없다',()=>{
+ const now=Date.parse('2026-12-11T00:00:00Z')
+ const oldEmails=process.env.FOREST_TESTER_EMAILS
+ const oldUntil=process.env.FOREST_TESTER_UNTIL
+ try {
+  process.env.FOREST_TESTER_EMAILS=' Tester@example.test , owner@example.test '
+  process.env.FOREST_TESTER_UNTIL='2026-12-12T00:00:00Z'
+  assert.equal(forestTesterConfigured(now),true)
+  assert.equal(isForestTester('TESTER@example.test',now),true)
+  assert.equal(isAdmin('tester@example.test'),false)
+  assert.equal(isForestTester('owner@example.test',now),false)
+  assert.equal(isForestTester('tester@example.test.attacker.test',now),false)
+  assert.equal(isForestTester('tester@example.test',Date.parse('2026-12-12T00:00:00Z')),false)
+ } finally {
+  if(oldEmails===undefined)delete process.env.FOREST_TESTER_EMAILS; else process.env.FOREST_TESTER_EMAILS=oldEmails
+  if(oldUntil===undefined)delete process.env.FOREST_TESTER_UNTIL; else process.env.FOREST_TESTER_UNTIL=oldUntil
+ }
+})
 test('리틀리 결제, 중복 행, 환불 우선 및 금액 충돌',()=>{
  const head=['주문번호(주문일시)','분류','이메일','상품명','총 결제 금액','상태','비고']
  const cfg={header:'상태',paid:'결제완료',refunded:'결제취소',category:'재능',start:Date.parse('2026-12-11T00:00:00+09:00')}
@@ -35,6 +53,21 @@ test('리틀리 결제, 중복 행, 환불 우선 및 금액 충돌',()=>{
  assert.equal(parseLedger([head,a,a.map((x,i)=>i===5?'결제취소':i===4?'0원':x)],cfg,now)[0].status,'refunded')
  assert.equal(parseLedger([head,a,a.map((x,i)=>i===4?'999':x)],cfg,now)[0].status,'held')
  assert.throws(()=>parseLedger([head.slice(0,-2),a],cfg,now))
+})
+test('실제 리틀리 시트 형식은 날짜 붙은 정산 상태와 붙여 쓴 주문번호를 처리',()=>{
+ const h=['주문번호(주문일시)','분류','이메일','상품명','총 결제 금액','정산 여부']
+ const cfg={header:'정산 여부',paid:'정산 예정',refunded:'결제 취소',category:'판매',start:Date.parse('2026-12-11T00:00:00+09:00')}
+ const now=Date.parse('2026-12-11T02:00:00Z')
+ const order=['123456789123(26.12.11 09:41)','판매','buyer@example.test','월간 사료 후원권 (30일)',1000,'26.12.18(금) 정산 예정']
+ const edit=(v:unknown,a=1000,name=order[3])=>[...order.slice(0,3),name,a,v]
+ assert.equal(parseLedger([h,order],cfg,now)[0].status,'paid')
+ assert.equal(parseLedger([h,edit('26.12.18(금) 정산 완료')],cfg,now)[0].status,'paid')
+ assert.equal(parseLedger([h,order,edit('26.12.11(금) 결제 취소',0)],cfg,now)[0].status,'refunded')
+ for(const bad of ['', '26.02.30(월) 정산 예정','26.12.18(월) 정산 예정','26.12.18(금) 정산 예정(보류)','취소 신청']) {
+   assert.equal(parseLedger([h,edit(bad)],cfg,now)[0].status,'held')
+ }
+ assert.equal(parseLedger([h,edit('26.12.18(금) 정산 예정',0)],cfg,now).length,0)
+ assert.equal(parseLedger([h,edit('26.12.11(금) 결제 취소',0,'[테스트] 월간 사료 후원권 (30일·0원)')],cfg,now).length,0)
 })
 test('관리자 HTML은 광고를 로드하지 않고 외부 입력을 이스케이프',()=>{
  const h=renderForestAdmin({account:{email:'<script>test</script>'},csrf:'check',settings:{},metrics:{ads:{},traffic:{}}})
@@ -59,6 +92,7 @@ test('공개 게스트에게는 메뉴가 없고, API·POST·가짜 OAuth 콜백
  const invalidCallback=await call('callback','GET',{code:'fake'})
  assert.equal(invalidCallback.code,403);assert.equal(invalidCallback.headers['Referrer-Policy'],'no-referrer')
  assert.equal((await call('login','GET',{from:'public'})).code,403)
+ assert.equal((await call('login','GET',{from:'test'})).code,403)
  const l={headers:{} as Record<string,unknown>,setHeader(k:string,v:unknown){this.headers[k]=v},redirect(code:number,url:string){return {code,url}}}
  const redir=begin({query:{}} as never,l as never,config()!) as unknown as {code:number;url:string}
  assert.equal(redir.code,303)
