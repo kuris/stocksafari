@@ -52,8 +52,10 @@ test('공개 게스트에게는 메뉴가 없고, API·POST·가짜 OAuth 콜백
  assert.deepEqual((await call('status')).body,{active:false})
  const a=await call('admin')
  assert.equal(a.code,401);assert.match(String(a.body),/Google/)
+ assert.equal(a.headers['Referrer-Policy'],'same-origin')
  assert.equal((await call('admin','POST')).code,403)
- assert.equal((await call('callback','GET',{code:'fake'})).code,403)
+ const invalidCallback=await call('callback','GET',{code:'fake'})
+ assert.equal(invalidCallback.code,403);assert.equal(invalidCallback.headers['Referrer-Policy'],'no-referrer')
  assert.equal((await call('login','GET',{from:'public'})).code,403)
  const l={headers:{} as Record<string,unknown>,setHeader(k:string,v:unknown){this.headers[k]=v},redirect(code:number,url:string){return {code,url}}}
  const redir=begin({query:{}} as never,l as never,config()!) as unknown as {code:number;url:string}

@@ -111,6 +111,9 @@ async function handle(req:VercelRequest,res:VercelResponse) {
   const who=await timeLimit(account(req),11000,'account_timeout')
   if(req.method==='GET'){
    if(action!=='admin')return fail(res)
+   // Under no-referrer, standard browser form navigation POSTs may serialize Origin as null.
+   // Keep exact-Origin/CSRF enforcement, but let this same-origin document send its actual origin.
+   res.setHeader('Referrer-Policy','same-origin')
    res.setHeader('Content-Type','text/html; charset=utf-8')
    if(!who)return res.status(401).send(renderForestLogin(req.query.from==='google'))
    if(!who.admin)return fail(res)
