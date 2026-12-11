@@ -429,6 +429,7 @@ export const App: React.FC = () => {
 
       <DebugPanel
         open={debugOpen}
+        account={forestSupport}
         onClose={() => setDebugOpen(false)}
         isTestMode={isTestMode}
         scenario={testScenario}
