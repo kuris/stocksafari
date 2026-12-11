@@ -61,6 +61,10 @@ test('실제 리틀리 시트 형식은 날짜 붙은 정산 상태와 붙여 �
  const order=['123456789123(26.12.11 09:41)','판매','buyer@example.test','월간 사료 후원권 (30일)',1000,'26.12.18(금) 정산 예정']
  const edit=(v:unknown,a=1000,name=order[3])=>[...order.slice(0,3),name,a,v]
  assert.equal(parseLedger([h,order],cfg,now)[0].status,'paid')
+ const liveName='월간 사료 후원권 (30일) [요청사항] 동물 영입 신청은 선택입니다.'
+ assert.equal(parseLedger([h,edit('26.12.18(금) 정산 예정',1000,liveName)],cfg,now)[0].status,'paid')
+ assert.equal(parseLedger([h,edit('26.12.11(금) 결제 취소',0,liveName)],cfg,now)[0].status,'refunded')
+ assert.equal(parseLedger([h,edit('26.12.18(금) 정산 예정',1000,'월간 사료 후원권 (30일) 복제품 [요청사항] 선택')],cfg,now).length,0)
  assert.equal(parseLedger([h,edit('26.12.18(금) 정산 완료')],cfg,now)[0].status,'paid')
  assert.equal(parseLedger([h,order,edit('26.12.11(금) 결제 취소',0)],cfg,now)[0].status,'refunded')
  for(const bad of ['', '26.02.30(월) 정산 예정','26.12.18(월) 정산 예정','26.12.18(금) 정산 예정(보류)','취소 신청']) {

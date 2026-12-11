@@ -46,7 +46,9 @@ export function parseLedger(values:unknown, config:LedgerConfig, now=Date.now())
  const records=new Map<string,Order[]>(), pending=new Set<string>()
  for(const row of values.slice(1)) {
   if(!Array.isArray(row))continue
-  const plan=(Object.keys(PLANS) as Plan[]).find(k=>(k==='monthly'?'월간 사료 후원권 (30일)':'연간 사료 후원권 (365일)')===txt(row[pc]))
+  // The provider appends buyer instructions to the exported item title.
+  const product=txt(row[pc]).split(/\s+\[요청사항\](?=\s|$)/u,1)[0]
+  const plan=(Object.keys(PLANS) as Plan[]).find(k=>(k==='monthly'?'월간 사료 후원권 (30일)':'연간 사료 후원권 (365일)')===product)
   const o=parseTimestamp(txt(row[idc]))
   if(!o||+o.at<config.start||+o.at>now)continue
   if(!plan||txt(row[cc])!==config.category)continue
