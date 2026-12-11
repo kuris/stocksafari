@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite --host 0.0.0.0",
     "dev:api": "node scripts/dev-api.ts",
+    "prebuild": "node scripts/check-forest-ledger.mjs",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview"
   },
