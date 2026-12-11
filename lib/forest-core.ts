@@ -42,3 +42,16 @@ export function timeLimit<T>(operation:PromiseLike<T>,ms:number,step:string):Pro
  let timer:ReturnType<typeof setTimeout>
  return Promise.race([operation,new Promise<never>((_,reject)=>{timer=setTimeout(()=>reject(Error(step)),ms)})]).finally(()=>clearTimeout(timer))
 }
+
+export function littlyAdminUrl(value:unknown):string|null {
+ if(typeof value!=='string')return null
+ const direct=purchaseUrl(value)
+ if(direct)return direct
+ try {
+  const u=new URL(value)
+  if(u.protocol==='https:'&&u.hostname==='app.litt.ly'&&!u.username&&!u.password&&!u.port
+    &&/^\/(?:page|sales?|manage|management|product|products|order|orders)(?:\/[\w.-]+)*\/?$/.test(u.pathname)
+    &&[...u.searchParams].every(([k,v])=>/^(?:id|productId|saleId|blockId|tab|type|product|sale|block|pageId|section)$/.test(k)&&/^[\w.-]{1,100}$/.test(v))&&!u.hash)return u.href
+ }catch{}
+ return null
+}

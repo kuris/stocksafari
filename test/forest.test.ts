@@ -31,6 +31,8 @@ test('리틀리 결제, 중복 행, 환불 우선 및 금액 충돌',()=>{
  assert.equal(parseLedger([head,a,a],cfg,now).length,1)
  assert.equal(parseLedger([head,a,{...a,length:7}],cfg,now)[0].status,'paid')
  assert.equal(parseLedger([head,a,a.map((x,i)=>i===5?'결제취소':x)],cfg,now)[0].status,'refunded')
+ assert.equal(parseLedger([head,a.map((x,i)=>i===4?'0원':x)],cfg,now).length,0)
+ assert.equal(parseLedger([head,a,a.map((x,i)=>i===5?'결제취소':i===4?'0원':x)],cfg,now)[0].status,'refunded')
  assert.equal(parseLedger([head,a,a.map((x,i)=>i===4?'999':x)],cfg,now)[0].status,'held')
  assert.throws(()=>parseLedger([head.slice(0,-2),a],cfg,now))
 })
@@ -84,4 +86,14 @@ test('회수된 행에는 다시 회수하거나 만료를 변경하는 버튼�
  const b=renderForestAdmin({...headers,grants:[{...r,status:'revoked'}]})
  assert.match(b,/회수 완료/)
  assert.doesNotMatch(b,/name="action" value="(?:revoke|expiry)"/)
+})
+
+test('관리사무소에 리틀리 링크만 노출하고 외부 사이트는 차단한다',()=>{
+ const html=renderForestAdmin({account:{email:'owner@example.test'},csrf:'check',settings:{},catalogLinks:{
+  monthly:'https://litt.ly/chatgpts/sale/dummy-a',annual:'https://litt.ly.invalid/sale/nope',
+ }})
+ assert.match(html,/리틀리 사료 후원권/)
+ assert.match(html,/https:\/\/litt.ly\/chatgpts\/sale\/dummy-a/)
+ assert.doesNotMatch(html,/littly.invalid|sale\/nope/)
+ assert.match(html,/미연결/)
 })

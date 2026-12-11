@@ -1,6 +1,6 @@
 import type { VercelRequest,VercelResponse } from '@vercel/node'
 import { account,begin,config,csrfFor,finish,hasSession,logout } from '../lib/forest-auth.js'
-import { checkedDate,emailKey,expires,isAdmin,isPlan,PLANS,purchaseUrl,releaseArmed,secretMatch,timeLimit,validEmail } from '../lib/forest-core.js'
+import { checkedDate,emailKey,expires,isAdmin,isPlan,PLANS,purchaseUrl,releaseArmed,littlyAdminUrl,secretMatch,timeLimit,validEmail } from '../lib/forest-core.js'
 import { db,settings,supportFor,withForestDb } from '../lib/forest-db.js'
 import { ledgerEnabled,reconcile } from '../lib/forest-orders.js'
 import { getForestMetrics } from '../lib/forest-metrics.js'
@@ -68,6 +68,7 @@ async function dashboard(who:{email:string;hash:string},cfg:NonNullable<ReturnTy
  }
  const model={account:{email:who.email},csrf:csrfFor(who.hash,cfg),settings:{...flags,releaseArmed:releaseArmed()},grants:grants.map(dateString),orders:orders.map(dateString),requests:requests.map(dateString),notices:notices.map(dateString),audit:audit.map(dateString),metrics,status,
   support:{members:row.members,all:row.all,active:row.active, ...(ledgerEnabled()?row:{}),expiring:expiring.map(dateString), conversion:ledgerEnabled()&&row.members>0 ? Number(row.converted)/Number(row.members)*100:null},ledgerReady:ledgerEnabled(),
+  catalogLinks:{monthly:littlyAdminUrl(process.env.FOREST_LITTLY_ADMIN_MONTHLY_URL),annual:littlyAdminUrl(process.env.FOREST_LITTLY_ADMIN_ANNUAL_URL),test:littlyAdminUrl(process.env.FOREST_LITTLY_ADMIN_TEST_URL)},
   message:req.query.saved==='1'?'변경사항을 저장했습니다.':req.query.saved==='error'?'변경하지 못했습니다. 입력값과 연결 상태를 확인하세요.':undefined,
  } as unknown as ForestAdminModel
  return renderForestAdmin(model)

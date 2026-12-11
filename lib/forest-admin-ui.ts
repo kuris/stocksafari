@@ -1,3 +1,4 @@
+import {littlyAdminUrl} from './forest-core.js'
 // The API verifies the administrator and CSRF token; the UI never determines access.
 type Row = Record<string, unknown>
 type Metric = Row & {status?: string}
@@ -7,7 +8,7 @@ export type ForestAdminModel = {
   settings: {loginOpen?: boolean; salesOpen?: boolean; testMode?: boolean; releaseArmed?: boolean};
   support?: Support; grants?: Row[]; orders?: Row[]; requests?: Row[]; notices?: Row[];
   status?: {marketUpdatedAt?: unknown; marketStatus?: unknown; apiStatus?: unknown};
-  metrics?: {traffic?: Metric; ads?: Metric}; audit?: Row[]; message?: string; ledgerReady?: boolean
+  metrics?: {traffic?: Metric; ads?: Metric}; audit?: Row[]; message?: string; ledgerReady?: boolean; catalogLinks?: {monthly?:string|null;annual?:string|null;test?:string|null}
 }
 
 const escape = (value: unknown) => String(value ?? '').replace(/[&<>"']/g, (ch) => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'}[ch] ?? ch))
@@ -81,7 +82,7 @@ function renderAds(a: Metric) {
 
 export function renderForestAdmin(model: ForestAdminModel): string {
   const {settings, account, support:s = {}, metrics, status = {}} = model
-  const nav = [['traffic','관람객'],['ads','광고 수익'],['support','사료비'],['members','후원회원'],['animals','동물 영입'],['config','운영 설정'],['system','숲 건강']]
+  const nav = [['traffic','관람객'],['ads','광고 수익'],['support','사료비'],['catalog','리틀리 상품'],['members','후원회원'],['animals','동물 영입'],['config','운영 설정'],['system','숲 건강']]
   const form = (action: string, inner: string, cls='') => `<form class="${cls}" method="post" action="/api/forest">${field('action',action)}${field('csrf',model.csrf)}${inner}</form>`
   const mark = (key: string, name: string, value: boolean | undefined, note: string, lock=false) => `<label><input type="checkbox" name="${key}" value="1" ${value?'checked':''} ${lock?'disabled':''}><span><strong>${name}</strong><small>${note}</small></span></label>`
   const cfg = form('settings',
@@ -91,6 +92,16 @@ export function renderForestAdmin(model: ForestAdminModel): string {
     `<div>${button('운영 설정 저장')}</div>`, 'switches')
   const supp = grid([['전체 가입자',num(s.members)],['전체 후원회원',num(s.all)],['현재 유효 회원',num(s.active)],['월간 결제',num(s.monthly)],['연간 결제',num(s.annual)],['오늘 결제 매출',currency(s.todayGross)],['이달 결제 매출',currency(s.monthGross)],['누적 결제 매출',currency(s.lifeGross)],['취소·환불',num(s.refunds)],['후원 전환율',percentage(s.conversion)]]) +
     '<h3>만료 예정</h3>' + table(['계정','후원권','만료'],rows(s.expiring).map(r=>[plain(r.email),planName(r.plan),fmtDate(r.expires_at)]))
+  const sharedCatalog = littlyAdminUrl(model.catalogLinks?.monthly)
+  const sharedBlock = sharedCatalog && sharedCatalog === littlyAdminUrl(model.catalogLinks?.annual)
+  const catalog = table(['상품','금액·기간','리틀리 링크'],([
+   ['월간 사료 후원권','1,000원 · 30일',model.catalogLinks?.monthly],
+   ['연간 사료 후원권','3,650원 · 365일',model.catalogLinks?.annual],
+   ...(model.catalogLinks?.test ? [['0원 테스트 상품','0원 · 관리자 테스트',model.catalogLinks.test]] : []),
+  ] as [string,string,string|null|undefined][]).map(([label,price,value])=>{
+   const url=littlyAdminUrl(value)
+   return [label,price,sharedBlock&&url===sharedCatalog?'같은 판매 블록':url?`<a class="button secondary" href="${escape(url)}" target="_blank" rel="noopener noreferrer">리틀리에서 열기 <span aria-hidden="true">↗</span></a>`:'미연결']
+  }))
   const grantForm = form('grant',`<label>계정 이메일<input name="email" type="email" autocomplete="off" maxlength="254" required></label><label>후원권<select name="plan"><option value="monthly">월간 · 30일</option><option value="annual">연간 · 365일</option></select></label><label>만료일 (선택)<input name="expires" type="date"></label>${button('수동 부여')}`,'forms')
   const grants = table(['후원회원','후원권','만료','상태','관리'],rows(model.grants).map(r=>[
     plain(r.email),planName(r.plan),fmtDate(r.expires_at),translate(r.status)+' · '+translate(r.source),
@@ -118,6 +129,7 @@ export function renderForestAdmin(model: ForestAdminModel): string {
     ${model.message?'<p class="message" role="status">'+escape(model.message)+'</p>':''}
     <div class="twocol">${panel('traffic','관람객 현황',renderTraffic(metrics?.traffic ?? {}))}${panel('ads','숲 운영 수익',renderAds(metrics?.ads ?? {}))}</div>
     ${panel('support','사료비 현황',supp)}
+    ${panel('catalog','리틀리 사료 후원권',`<p class="muted">관리자 전용 확인 링크예요. 기존 두 상품은 유료이고, 이 화면에서 링크를 여는 것으로 판매 설정이 바뀌지 않아요.</p>${catalog}${sharedBlock?`<p><a class="button secondary" href="${escape(sharedCatalog)}" target="_blank" rel="noopener noreferrer">월간·연간 판매 블록 관리 ↗</a></p>`:''}`)}
     ${panel('members','후원회원 명부',`<p class="muted">수동으로 부여한 후원권은 실제 결제 매출에 포함되지 않아요.</p>${grantForm}${grants}<h3>결제·취소 내역</h3>${model.ledgerReady?form('reconcile',button('리틀리 원장 동기화','secondary'))+orders:'<p class="muted">리틀리 주문 원장 미연동 · 결제 및 환불 수치는 표시하지 않아요.</p>'}`)}
     ${panel('animals','동물 영입 신청서',animals)}
     ${panel('config','운영 설정',`<p><span class="state">${settings.releaseArmed?'공개 설정 변경 가능':'공개 잠금 · 일반 방문자 기능 숨김'}</span></p>${cfg}${notices}`)}

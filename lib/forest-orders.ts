@@ -34,9 +34,10 @@ export function parseLedger(values:unknown, config:LedgerConfig, now=Date.now())
   const o=parseTimestamp(txt(row[idc]))
   if(!o||+o.at<config.start||+o.at>now)continue
   if(!plan||txt(row[cc])!==config.category)continue
-  const email=emailKey(row[ec]), price=txt(row[ac]), goodPrice=/^(?:\d+|\d{1,3}(?:,\d{3})+)(?:\s*(?:원|KRW))?$/.test(price) && Number(price.replace(/[,\s]|원|KRW/g,''))===PLANS[plan].amount
-  if(!validEmail(email)||!goodPrice){pending.add(o.id);continue}
-  const s=txt(row[sc])
+  const email=emailKey(row[ec]), price=txt(row[ac]), s=txt(row[sc])
+  const amount=/^(?:\d+|\d{1,3}(?:,\d{3})+)(?:\s*(?:원|KRW))?$/.test(price)?Number(price.replace(/[,\s]|원|KRW/g,'')):NaN
+  // If a provider ledger reports the net total after a full cancellation, a zero amount can only revoke.
+  if(!validEmail(email)||(amount!==PLANS[plan].amount&&!(amount===0&&s===config.refunded))){pending.add(o.id);continue}
   const record={...o,email,plan,amount:PLANS[plan].amount,status:s===config.refunded?'refunded':s===config.paid?'paid':'held',note:noteIndex>=0?txt(row[noteIndex]).slice(0,900):''} as const
   records.set(o.id,[...records.get(o.id)??[],record])
  }
