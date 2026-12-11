@@ -27,6 +27,10 @@ async function checkMarket(){
 }
 const plans=()=>Object.fromEntries(Object.entries(PLANS).map(([p,v])=>[p,{...v,url:purchaseUrl(process.env['FOREST_LITTLY_'+p.toUpperCase()+'_URL'])}]))
 const salesReady=()=>ledgerEnabled()&&Object.values(plans()).every(x=>x.url)
+const supportContact=()=>{
+ const email=str(process.env.FOREST_SUPPORT_EMAIL,254)
+ return /^[a-z0-9._+-]+@[a-z0-9.-]+\.[a-z]{2,}$/i.test(email)?{contactEmail:email}:{}
+}
 async function dashboard(who:{email:string;hash:string},cfg:NonNullable<ReturnType<typeof config>>, req:VercelRequest){
  const sql=db()
  const [[result],metrics,status]=await Promise.all([
@@ -85,19 +89,19 @@ async function handle(req:VercelRequest,res:VercelResponse) {
  const cfg=config()
  try {
   if(req.method==='GET'&&action==='status'){
-   if(!cfg||(!hasSession(req)&&!releaseArmed()))return json(res,200,{active:false})
+   if(!cfg||(!hasSession(req)&&!releaseArmed()))return json(res,200,{active:false,...supportContact()})
    try {
     const who=await account(req)
     const tester=!!who&&isForestTester(who.email)
     const flags=who?.admin||tester||releaseArmed()?await settings():null
     const publicLogin=releaseArmed()&&flags?.loginOpen&&!flags.testMode
     const pilot=tester&&flags?.testMode
-    if(!who||(!who.admin&&!pilot&&!publicLogin))return json(res,200,{active:false,login:!!publicLogin})
+    if(!who||(!who.admin&&!pilot&&!publicLogin))return json(res,200,{active:false,login:!!publicLogin,...supportContact()})
     if(who.admin&&!flags?.testMode&&!publicLogin)return json(res,200,{active:false,admin:true})
     if(ledgerEnabled())await reconcile().catch(()=>null)
     const support=await supportFor(who.email)
     const canBuy=releaseArmed()&&flags?.salesOpen&&!flags.testMode&&salesReady()
-    return json(res,200,{...support,member:true,admin:who.admin,showFeed:true,
+    return json(res,200,{...support,member:true,admin:who.admin,showFeed:true,...supportContact(),
       plans:canBuy?plans():null,csrf:csrfFor(who.hash,cfg)})
    } catch {return json(res,503,{active:false})}
   }

@@ -1,6 +1,6 @@
 import {useEffect,useState} from 'react'
 type Pass = {title:string;amount:number;days:number;url:string}
-export type ForestSupport={active:boolean;member?:boolean;admin?:boolean;login?:boolean;showFeed?:boolean;expired?:boolean;expiresAt?:string|null;csrf?:string;plans?:Record<string,Pass>|null}
+export type ForestSupport={active:boolean;member?:boolean;admin?:boolean;login?:boolean;showFeed?:boolean;expired?:boolean;expiresAt?:string|null;csrf?:string;contactEmail?:string;plans?:Record<string,Pass>|null}
 let adStarted=false
 function startAds(){
  if(adStarted)return
