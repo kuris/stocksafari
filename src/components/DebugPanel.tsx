@@ -1,11 +1,13 @@
 import React from 'react'
 import { X, Bug } from 'lucide-react'
+import type { ForestSupport } from '../useForestSupport'
 import { TEST_SCENARIOS, type TestScenarioId } from '../data/mockData'
 import type { DialogueFrequency } from '../engine/dialogueManager'
 import type { MarketSnapshot, TimePhaseOverride, WeatherOverride } from '../types/market'
 
 interface DebugPanelProps {
   open: boolean
+  account: ForestSupport | null
   onClose: () => void
   isTestMode: boolean
   scenario: TestScenarioId
@@ -31,6 +33,7 @@ interface DebugPanelProps {
 
 export const DebugPanel: React.FC<DebugPanelProps> = ({
   open,
+  account,
   onClose,
   isTestMode,
   scenario,
@@ -67,6 +70,18 @@ export const DebugPanel: React.FC<DebugPanelProps> = ({
             <X size={18} />
           </button>
         </div>
+
+        {(account?.login || account?.member) && (
+          <section className="debug-section" aria-label="계정">
+            <div className="debug-label">🔐 계정</div>
+            {account.member ? (
+              <div className="support-utilities">
+                <span>Google 계정으로 로그인됨</span>
+                {account.csrf && <form method="post" action="/api/forest"><input type="hidden" name="action" value="logout" /><input type="hidden" name="csrf" value={account.csrf} /><button type="submit">로그아웃</button></form>}
+              </div>
+            ) : <a className="support-account-link" href="/api/forest?action=login&amp;from=public">Google로 로그인</a>}
+          </section>
+        )}
 
         <div className="debug-section">
           <div className="debug-label">🔊 오디오 볼륨</div>
