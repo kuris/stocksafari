@@ -101,7 +101,7 @@ export function loadSavedWorld(): ActiveWorldId {
   } catch {
     // ignore storage errors
   }
-  return 'safari'
+  return 'santa'
 }
 
 export function saveSelectedWorld(worldId: ActiveWorldId): void {
