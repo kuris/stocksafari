@@ -94,7 +94,7 @@ export function renderForestAdmin(model: ForestAdminModel): string {
   const grantForm = form('grant',`<label>계정 이메일<input name="email" type="email" autocomplete="off" maxlength="254" required></label><label>후원권<select name="plan"><option value="monthly">월간 · 30일</option><option value="annual">연간 · 365일</option></select></label><label>만료일 (선택)<input name="expires" type="date"></label>${button('수동 부여')}`,'forms')
   const grants = table(['후원회원','후원권','만료','상태','관리'],rows(model.grants).map(r=>[
     plain(r.email),planName(r.plan),fmtDate(r.expires_at),translate(r.status)+' · '+translate(r.source),
-    `<div class="actions">${form('expiry',field('id',r.id)+'<label>변경 만료일<input name="expires" type="date" required></label>'+button('저장','secondary'),'inline')}${form('revoke',field('id',r.id)+button('회수','danger'))}</div>`
+    r.status==='revoked' ? '<span class="muted">회수 완료</span>' : `<div class="actions">${r.source==='manual'?form('expiry',field('id',r.id)+'<label>변경 만료일<input name="expires" type="date" required></label>'+button('저장','secondary'),'inline'):''}${form('revoke',field('id',r.id)+button('회수','danger'))}</div>`
   ]))
   const orders = table(['계정','상품','결제액','결제 시각','상태'],rows(model.orders).map(r=>[
     plain(r.email),planName(r.plan),currency(r.amount),fmtDate(r.paid_at),`${translate(r.status)}${form('reconcile',field('id',r.id)+button('결제 상태 확인','secondary'))}`

@@ -151,7 +151,12 @@ async function handle(req:VercelRequest,res:VercelResponse) {
      target=String(r!.id)
     } else if(op==='revoke'&&idFormat.test(id)){
      const r=await sql`update stock_forest.grants set revoked_at=now() where id=${id} and revoked_at is null returning id`
-     if(!r.length)throw Error('not_found');target=id
+     if(!r.length){
+      const [existing]=await sql`select id from stock_forest.grants where id=${id} and revoked_at is not null`
+      if(!existing)throw Error('not_found')
+      return // Already revoked; do not change the timestamp or append another audit entry.
+     }
+     target=id
     } else if(op==='expiry'&&idFormat.test(id)){
      const until=checkedDate(str(input.expires,11))
      if(!until||+until>Date.now()+366*86400000)throw Error('expiry_invalid')

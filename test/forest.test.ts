@@ -75,3 +75,13 @@ test('Google 복귀 응답은 세션 쿠키 하나를 먼저 저장하고 같은
  assert.doesNotMatch(html,new RegExp(secret))
  assert.match(html,/href="\/admin\?from=google"/)
 })
+
+test('회수된 행에는 다시 회수하거나 만료를 변경하는 버튼이 없다',()=>{
+ const headers={account:{email:'owner@example.test'},csrf:'check',settings:{}}
+ const r={id:'abcd',email:'owner@example.test',source:'manual',plan:'monthly'}
+ const a=renderForestAdmin({...headers,grants:[{...r,status:'active'}]})
+ assert.match(a,/name="action" value="revoke"/)
+ const b=renderForestAdmin({...headers,grants:[{...r,status:'revoked'}]})
+ assert.match(b,/회수 완료/)
+ assert.doesNotMatch(b,/name="action" value="(?:revoke|expiry)"/)
+})
