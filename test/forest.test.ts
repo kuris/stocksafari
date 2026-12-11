@@ -142,12 +142,16 @@ test('관리사무소에 리틀리 링크만 노출하고 외부 사이트는 �
  assert.match(html,/미연결/)
 })
 
-test('선물 보내기의 구매는 로그인 이후에만, 문의 메일과 무료 선물은 구분',()=>{
+test('선물 보내기는 기존 후원자 구매 링크를 숨기고 무료 선물·문의·로그아웃을 유지',()=>{
  const props={open:true,worldId:'santa' as const,onClose:()=>{},onSendSupport:()=>{}}
  const guest=renderToStaticMarkup(createElement(SupportModal,{...props,account:{active:false,login:true,contactEmail:'support@example.test'}}))
  assert.match(guest,/Google로 로그인/);assert.match(guest,/mailto:support@example.test/)
  assert.match(guest,/무료로 크리스마스 선물 보내기/);assert.doesNotMatch(guest,/리틀리에서 후원권 선택/)
  const plans={monthly:{title:'월간',days:30,amount:1000,url:'https://litt.ly/example/sale/passes'},annual:{title:'연간',days:365,amount:3650,url:'https://litt.ly/example/sale/passes'}}
- const member=renderToStaticMarkup(createElement(SupportModal,{...props,account:{active:true,member:true,plans}}))
- assert.match(member,/1,000원/);assert.match(member,/3,650원/);assert.match(member,/리틀리에서 후원권 선택/);assert.match(member,/후원권 이용 중/);assert.doesNotMatch(member,/Google로 로그인/)
+ const member=renderToStaticMarkup(createElement(SupportModal,{...props,account:{active:false,member:true,plans}}))
+ assert.match(member,/1,000원/);assert.match(member,/3,650원/);assert.match(member,/리틀리에서 후원권 선택/);assert.doesNotMatch(member,/이미 후원자이시네요/);assert.doesNotMatch(member,/Google로 로그인/)
+ const supporter=renderToStaticMarkup(createElement(SupportModal,{...props,account:{active:true,member:true,plans,contactEmail:'support@example.test',csrf:'test-token'}}))
+ assert.match(supporter,/이미 후원자이시네요/);assert.match(supporter,/후원권 이용 중/)
+ assert.match(supporter,/무료로 크리스마스 선물 보내기/);assert.match(supporter,/문의 메일 보내기/);assert.match(supporter,/로그아웃/)
+ assert.doesNotMatch(supporter,/리틀리에서 후원권 선택|example\/sale\/passes/)
 })
