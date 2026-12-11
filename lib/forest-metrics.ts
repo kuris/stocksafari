@@ -1,3 +1,4 @@
+import { readForestTraffic } from './forest-traffic.js'
 // Server only. Call after verifying administrator authorization; never expose import to Vite client.
 // Vercel: FOREST_ANALYTICS_TOKEN (existing team access), optional FOREST_ANALYTICS_TEAM_ID
 // and FOREST_ANALYTICS_PROJECT_ID overrides. Enable Web Analytics in the existing project.
@@ -13,7 +14,7 @@ type CountDay = Counts & { date: string }
 type CountGroup = Counts & { name: string }
 type AdRow = { date: string; earned: number; impressions: number; clicks: number; pageRpm: number | null; ctr: number | null }
 export type ForestMetrics = {
-  traffic: Base & { today?: Counts; yesterday?: Counts; visitorChangePct?: number | null; recentHourVisitors?: number | null; trend7?: CountDay[]; trend30?: CountDay[]; devices?: CountGroup[]; referrers?: CountGroup[]; pages?: CountGroup[] }
+  traffic: Base & { source?:'first-party'; today?: Counts; yesterday?: Counts; visitorChangePct?: number | null; recentHourVisitors?: number | null; trend7?: CountDay[]; trend30?: CountDay[]; devices?: CountGroup[]; referrers?: CountGroup[]; pages?: CountGroup[] }
   ads: Base & { currency?: string; timeZone?: string; today?: AdRow | null; yesterday?: AdRow | null; monthEarnings?: number | null; trend7?: AdRow[]; trend30?: AdRow[] }
 }
 
@@ -153,7 +154,7 @@ export async function getForestMetrics(): Promise<ForestMetrics> {
   const now = new Date()
   if (cached && cached.expiresAt > +now) return cached.value
   if (!pending) {
-    pending=Promise.all([getTraffic(now),getAds(now)]).then(([traffic,ads])=>{
+    pending=Promise.all([process.env.FOREST_VISITOR_LEDGER==='true'?readForestTraffic(now):getTraffic(now),getAds(now)]).then(([traffic,ads])=>{
       const value = {traffic,ads}
       cached = {value,expiresAt:Date.now()+5*60_000}
       return value

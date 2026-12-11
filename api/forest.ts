@@ -4,6 +4,7 @@ import { checkedDate,emailKey,expires,isAdmin,isForestTester,forestTesterConfigu
 import { db,settings,supportFor,withForestDb } from '../lib/forest-db.js'
 import { ledgerEnabled,reconcile } from '../lib/forest-orders.js'
 import { getForestMetrics } from '../lib/forest-metrics.js'
+import { forestPageView,recordForestPageView } from '../lib/forest-traffic.js'
 import { renderForestAdmin,renderForestLogin,type ForestAdminModel } from '../lib/forest-admin-ui.js'
 import { getMarketSnapshot } from './market.js'
 
@@ -88,6 +89,16 @@ async function handle(req:VercelRequest,res:VercelResponse) {
  const action=typeof req.query.action==='string'?req.query.action:'admin'
  const cfg=config()
  try {
+  if(req.method==='POST'&&action==='visit'){
+   if(process.env.FOREST_VISITOR_LEDGER!=='true'||!cfg||req.headers.host!==new URL(cfg.url).host||req.headers.origin!==cfg.url||
+    !/^application\/json(?:;|$)/i.test(req.headers['content-type']??'')||Number(req.headers['content-length']??0)>1024)return fail(res)
+   if(req.headers['sec-fetch-site']&&req.headers['sec-fetch-site']!=='same-origin')return fail(res)
+   const visit=forestPageView(req.body,cfg.key)
+   if(!visit)return fail(res,400)
+   await recordForestPageView(visit)
+   return res.status(204).send('')
+  }
+
   if(req.method==='GET'&&action==='status'){
    if(!cfg||(!hasSession(req)&&!releaseArmed()))return json(res,200,{active:false,...supportContact()})
    try {

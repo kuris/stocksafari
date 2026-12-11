@@ -169,3 +169,17 @@ test('설정의 주문 취소 안내는 7일을 알려주되 법정 권리나 �
  const malformed=renderToStaticMarkup(createElement(OrderCancellationHelp,{contactEmail:'support@example.test?bcc=someone'}))
  assert.doesNotMatch(malformed,/mailto:/)
 })
+
+test('관람 기록은 익명 탭 ID를 해시하고 이메일·전체 유입 URL을 저장하지 않는다',async()=>{
+ const {forestPageView}=await import('../lib/forest-traffic')
+ const v={event:'a145e4f0-1234-4ab4-8765-e0bb1967a123',session:'dbacba74-1234-4ab4-a765-efbb1967a123',world:'safari',device:'mobile',referrer:'example.test',email:'user@example.test'}
+ const parsed=forestPageView(v,'test signing key')
+ assert.equal(parsed?.visitor.length,43)
+ assert.notEqual(parsed?.visitor,v.session)
+ assert.equal(parsed?.referrer,'example.test')
+ assert.equal(parsed?.device,'mobile')
+ assert.ok(!JSON.stringify(parsed).includes(v.email))
+ assert.equal(forestPageView({...v,referrer:'https://example.test/account?personal=1'},'key')?.referrer,'')
+ assert.equal(forestPageView({...v,world:'admin'},'key'),null)
+ assert.equal(forestPageView({...v,event:'invalid'},'key'),null)
+})
