@@ -1,4 +1,4 @@
-import { createSign } from 'node:crypto'
+import { readForestLedger } from './forest-ledger-sheet.mjs'
 import { emailKey,expires,PLANS,validEmail,type Plan } from './forest-core.js'
 import { db } from './forest-db.js'
 const txt=(v:unknown)=>String(v??'').trim().normalize('NFC')
@@ -42,7 +42,7 @@ export function parseLedger(values:unknown, config:LedgerConfig, now=Date.now())
  const required=['주문번호(주문일시)','분류','이메일','상품명','총 결제 금액',config.header]
  if(new Set(required).size!==required.length||required.some(h=>header.filter(x=>x===h).length!==1))throw Error('ledger_headers')
  const [idc,cc,ec,pc,ac,sc]=required.map(h=>header.indexOf(h))
- const noteIndex=header.indexOf('비고')
+ const noteIndex=header.includes('요청사항')?header.indexOf('요청사항'):header.indexOf('비고')
  const records=new Map<string,Order[]>(), pending=new Set<string>()
  for(const row of values.slice(1)) {
   if(!Array.isArray(row))continue
@@ -65,18 +65,7 @@ export function parseLedger(values:unknown, config:LedgerConfig, now=Date.now())
 }
 async function loadLedger() {
  const c=cfg();if(!c)throw Error('ledger_unconfigured')
- const endpoint='https://oauth2.googleapis.com/token', now=Math.floor(Date.now()/1000)
- const encode=(o:object)=>Buffer.from(JSON.stringify(o)).toString('base64url')
- const jwt=encode({alg:'RS256',typ:'JWT'})+'.'+encode({iss:c.client,scope:'https://www.googleapis.com/auth/spreadsheets.readonly',aud:endpoint,iat:now,exp:now+300})
- const signature=createSign('RSA-SHA256').update(jwt).end().sign(c.key.replace(/\\n/g,'\n'),'base64url')
- const token=await fetch(endpoint,{method:'POST',body:new URLSearchParams({grant_type:'urn:ietf:params:oauth:grant-type:jwt-bearer',assertion:jwt+'.'+signature}),signal:AbortSignal.timeout(3500)})
- if(!token.ok)throw Error('ledger_auth')
- const {access_token}=await token.json();if(typeof access_token!=='string')throw Error('ledger_auth')
- const range=encodeURIComponent("'"+c.tab.replace(/'/g,"''")+"'!A1:AZ1001")
- const report=await fetch('https://sheets.googleapis.com/v4/spreadsheets/'+c.sheet+'/values/'+range+'?valueRenderOption=FORMATTED_VALUE',{headers:{Authorization:'Bearer '+access_token},signal:AbortSignal.timeout(3500)})
- if(!report.ok)throw Error('ledger_read')
- const {values}=await report.json()
- return parseLedger(values,c)
+ return parseLedger(await readForestLedger(c),c)
 }
 let last=0, job:Promise<number>|undefined
 export async function reconcile(force=false) {
