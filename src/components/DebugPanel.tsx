@@ -1,6 +1,7 @@
 import React from 'react'
 import { X, Bug } from 'lucide-react'
 import type { ForestSupport } from '../useForestSupport'
+import { OrderCancellationHelp } from './OrderCancellationHelp'
 import { TEST_SCENARIOS, type TestScenarioId } from '../data/mockData'
 import type { DialogueFrequency } from '../engine/dialogueManager'
 import type { MarketSnapshot, TimePhaseOverride, WeatherOverride } from '../types/market'
@@ -82,6 +83,8 @@ export const DebugPanel: React.FC<DebugPanelProps> = ({
             ) : <a className="support-account-link" href="/api/forest?action=login&amp;from=public">Google로 로그인</a>}
           </section>
         )}
+
+        <OrderCancellationHelp contactEmail={account?.contactEmail} />
 
         <div className="debug-section">
           <div className="debug-label">🔊 오디오 볼륨</div>

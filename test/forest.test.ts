@@ -1,3 +1,4 @@
+import { OrderCancellationHelp } from '../src/components/OrderCancellationHelp'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { SupportModal } from '../src/components/SupportModal'
@@ -154,4 +155,15 @@ test('선물 보내기는 기존 후원자 구매 링크를 숨기고 무료 선
  assert.match(supporter,/이미 후원자이시네요/);assert.match(supporter,/후원권 이용 중/)
  assert.match(supporter,/무료로 크리스마스 선물 보내기/);assert.match(supporter,/문의 메일 보내기/);assert.match(supporter,/로그아웃/)
  assert.doesNotMatch(supporter,/리틀리에서 후원권 선택|example\/sale\/passes/)
+})
+
+test('설정의 주문 취소 안내는 7일을 알려주되 법정 권리나 요청 경로를 차단하지 않는다',()=>{
+ const html=renderToStaticMarkup(createElement(OrderCancellationHelp,{contactEmail:'support@example.test'}))
+ assert.match(html,/구매일로부터 7일 이내/)
+ assert.match(html,/7일이 지나도 문의/)
+ assert.match(html,/보낸 것만으로 결제가 취소되지는/)
+ assert.match(html,/mailto:support@example.test/)
+ assert.match(html,/https:\/\/litt.ly\/terms/)
+ const malformed=renderToStaticMarkup(createElement(OrderCancellationHelp,{contactEmail:'support@example.test?bcc=someone'}))
+ assert.doesNotMatch(malformed,/mailto:/)
 })
