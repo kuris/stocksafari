@@ -1,6 +1,6 @@
 import type { VercelRequest,VercelResponse } from '@vercel/node'
 import { account,begin,config,csrfFor,finish,hasSession,logout } from '../lib/forest-auth.js'
-import { checkedDate,emailKey,expires,isAdmin,isPlan,PLANS,purchaseUrl,releaseArmed,littlyAdminUrl,secretMatch,timeLimit,validEmail } from '../lib/forest-core.js'
+import { checkedDate,emailKey,expires,isAdmin,isForestTester,forestTesterConfigured,isPlan,PLANS,purchaseUrl,releaseArmed,littlyAdminUrl,secretMatch,timeLimit,validEmail } from '../lib/forest-core.js'
 import { db,settings,supportFor,withForestDb } from '../lib/forest-db.js'
 import { ledgerEnabled,reconcile } from '../lib/forest-orders.js'
 import { getForestMetrics } from '../lib/forest-metrics.js'
@@ -88,9 +88,11 @@ async function handle(req:VercelRequest,res:VercelResponse) {
    if(!cfg||(!hasSession(req)&&!releaseArmed()))return json(res,200,{active:false})
    try {
     const who=await account(req)
-    const flags=who?.admin||releaseArmed()?await settings():null
+    const tester=!!who&&isForestTester(who.email)
+    const flags=who?.admin||tester||releaseArmed()?await settings():null
     const publicLogin=releaseArmed()&&flags?.loginOpen&&!flags.testMode
-    if(!who||(!who.admin&&!publicLogin))return json(res,200,{active:false,login:!!publicLogin})
+    const pilot=tester&&flags?.testMode
+    if(!who||(!who.admin&&!pilot&&!publicLogin))return json(res,200,{active:false,login:!!publicLogin})
     if(who.admin&&!flags?.testMode&&!publicLogin)return json(res,200,{active:false,admin:true})
     if(ledgerEnabled())await reconcile().catch(()=>null)
     const support=await supportFor(who.email)
@@ -102,7 +104,9 @@ async function handle(req:VercelRequest,res:VercelResponse) {
   if(!cfg)return fail(res,503)
   if(req.headers.host!==new URL(cfg.url).host)return fail(res)
   if(req.method==='GET'&&action==='login'){
-   if(req.query.from==='public'){
+   if(req.query.from==='test'){
+    if(!forestTesterConfigured()||!(await settings()).testMode)return fail(res)
+   } else if(req.query.from==='public'){
     if(!releaseArmed())return fail(res)
     const s=await settings();if(!s.loginOpen||s.testMode)return fail(res)
    } 

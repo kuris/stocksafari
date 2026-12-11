@@ -8,6 +8,10 @@
       "destination": "/api/forest?action=callback"
     },
     {
+      "source": "/auth/test",
+      "destination": "/api/forest?action=login&from=test"
+    },
+    {
       "source": "/admin",
       "destination": "/api/forest"
     },

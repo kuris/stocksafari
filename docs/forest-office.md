@@ -15,6 +15,7 @@
 - `FOREST_SIGNING_KEY`: 암호학적 난수 32바이트 이상.
 - `FOREST_DATABASE_URL`: `stock_forest_app`으로 연결하는 전용 DSN. `db/stock_forest.sql`, `db/stock_forest_role.sql` 적용 필요. 비밀값은 Vercel 서버 환경 변수만 사용.
 - `FOREST_ADMIN_EMAILS`: 테스트 관리자 이메일의 서버측 명시 목록.
+- `FOREST_TESTER_EMAILS`, `FOREST_TESTER_UNTIL`: 만료일이 있는 별도 초대 계정. 설정된 계정만 관리자 테스트 모드에서 `/auth/test`로 로그인합니다. 관리사무소와 관리자 API는 열리지 않으며 구매 및 일반 로그인 토글에는 영향을 주지 않습니다.
 - 운영 통계: 서버의 `FOREST_ANALYTICS_TOKEN` 및 별도 읽기 전용 `FOREST_ADSENSE_ACCOUNT`, `FOREST_ADSENSE_CLIENT_ID`, `FOREST_ADSENSE_CLIENT_SECRET`, `FOREST_ADSENSE_REFRESH_TOKEN`. Vercel Analytics에서 정확한 동시 접속, 체류시간, 신규/재방문은 지원 확인 전 미연동. 증권의 숲 도메인만 분석합니다.
 - 판매 원장: 읽기 전용 Sheets API 서비스 계정과 비공개 Littly 연결 시트의 `FOREST_SALES_LEDGER=true`, `FOREST_SHEET_ID`, `FOREST_SHEET_TAB`, `FOREST_LEDGER_CLIENT`, `FOREST_LEDGER_KEY`, `FOREST_LEDGER_STATUS_HEADER`, `FOREST_LEDGER_PAID`, `FOREST_LEDGER_REFUNDED`, `FOREST_LEDGER_CATEGORY`, `FOREST_LEDGER_START`. 선택 비고 열 형식이 실제와 다르면 어댑터 검증부터. 1000행을 초과하는 경우 자동 연결을 일단 중단하고 페이지 분할을 구현합니다. URL 변수 `FOREST_LITTLY_MONTHLY_URL` / `FOREST_LITTLY_ANNUAL_URL`.
 - 연결된 리틀리 시트 형식: `FOREST_LEDGER_STATUS_HEADER=정산 여부`, `FOREST_LEDGER_PAID=정산 예정`, `FOREST_LEDGER_REFUNDED=결제 취소`, `FOREST_LEDGER_CATEGORY=판매`. 읽기 전용 계정에만 주문 시트 접근을 부여하고 서비스 계정 인증값은 서버의 암호화된 환경 변수에 저장하세요. 날짜가 붙는 정산 예정/완료와 결제 취소는 처리하지만 빈 상태 및 별도 0원 테스트 상품은 실제 유료 후원권을 부여하지 않습니다. 운영 공개 잠금과 원장 연결은 별도입니다.

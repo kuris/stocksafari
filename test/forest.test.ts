@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {checkedDate,expires,isAdmin,open,seal,purchaseUrl} from '../lib/forest-core'
+import {checkedDate,expires,isAdmin,isForestTester,forestTesterConfigured,open,seal,purchaseUrl} from '../lib/forest-core'
 import {parseLedger} from '../lib/forest-orders'
 import {renderForestAdmin,renderForestLogin} from '../lib/forest-admin-ui'
 import forest from '../api/forest'
@@ -22,6 +22,24 @@ test('관리자 allowlist는 전체 이메일 일치, OAuth 서명 변조 차단
  assert.ok(!isAdmin('owner@example.test.attacker.test'))
  const token=seal({x:1},'secret');assert.deepEqual(open(token,'secret'),{x:1})
  assert.equal(open('A'+token,'secret'),null)
+})
+test('초대 계정은 만료되는 별도 목록이며 관리자 권한이 없다',()=>{
+ const now=Date.parse('2026-12-11T00:00:00Z')
+ const oldEmails=process.env.FOREST_TESTER_EMAILS
+ const oldUntil=process.env.FOREST_TESTER_UNTIL
+ try {
+  process.env.FOREST_TESTER_EMAILS=' Tester@example.test , owner@example.test '
+  process.env.FOREST_TESTER_UNTIL='2026-12-12T00:00:00Z'
+  assert.equal(forestTesterConfigured(now),true)
+  assert.equal(isForestTester('TESTER@example.test',now),true)
+  assert.equal(isAdmin('tester@example.test'),false)
+  assert.equal(isForestTester('owner@example.test',now),false)
+  assert.equal(isForestTester('tester@example.test.attacker.test',now),false)
+  assert.equal(isForestTester('tester@example.test',Date.parse('2026-12-12T00:00:00Z')),false)
+ } finally {
+  if(oldEmails===undefined)delete process.env.FOREST_TESTER_EMAILS; else process.env.FOREST_TESTER_EMAILS=oldEmails
+  if(oldUntil===undefined)delete process.env.FOREST_TESTER_UNTIL; else process.env.FOREST_TESTER_UNTIL=oldUntil
+ }
 })
 test('리틀리 결제, 중복 행, 환불 우선 및 금액 충돌',()=>{
  const head=['주문번호(주문일시)','분류','이메일','상품명','총 결제 금액','상태','비고']
@@ -74,6 +92,7 @@ test('공개 게스트에게는 메뉴가 없고, API·POST·가짜 OAuth 콜백
  const invalidCallback=await call('callback','GET',{code:'fake'})
  assert.equal(invalidCallback.code,403);assert.equal(invalidCallback.headers['Referrer-Policy'],'no-referrer')
  assert.equal((await call('login','GET',{from:'public'})).code,403)
+ assert.equal((await call('login','GET',{from:'test'})).code,403)
  const l={headers:{} as Record<string,unknown>,setHeader(k:string,v:unknown){this.headers[k]=v},redirect(code:number,url:string){return {code,url}}}
  const redir=begin({query:{}} as never,l as never,config()!) as unknown as {code:number;url:string}
  assert.equal(redir.code,303)
