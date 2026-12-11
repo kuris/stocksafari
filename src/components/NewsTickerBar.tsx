@@ -92,10 +92,10 @@ export const NewsTickerBar: React.FC<NewsTickerBarProps> = ({ worldId, snapshot,
           <button className="ticker-btn forest-feed-close" aria-label="후원 안내 닫기" onClick={()=>setFeedOpen(false)}>✕</button>
           <strong>관리인 김봉구</strong>
           <p>밥을 주시면 광고를 치워드릴게요.</p>
-          {forestSupport.active ? <p>감사합니다! 오늘은 저도 밥을 먹을 수 있겠습니다. 광고는 제가 치워놓았습니다.</p>
+          {forestSupport.active ? <p>이미 후원자이시네요. 광고는 제가 치워놓았습니다.</p>
             : forestSupport.expired ? <p>죄송합니다. 다시 광고를 주워 왔습니다.</p> : null}
-          {forestSupport.plans ? <ul>{Object.entries(forestSupport.plans).map(([id,p])=><li key={id}><a href={p.url} target="_blank" rel="noreferrer">{p.title} · {p.amount.toLocaleString('ko-KR')}원 / {p.days}일{id==='annual'?' (하루 10원)':''}</a></li>)}</ul>
-            : forestSupport.admin ? <p>관리자 테스트 중이에요. 실제 결제는 열려 있지 않아요.</p> : null}
+          {!forestSupport.active && forestSupport.plans ? <ul>{Object.entries(forestSupport.plans).map(([id,p])=><li key={id}><a href={p.url} target="_blank" rel="noreferrer">{p.title} · {p.amount.toLocaleString('ko-KR')}원 / {p.days}일{id==='annual'?' (하루 10원)':''}</a></li>)}</ul>
+            : !forestSupport.active && forestSupport.admin ? <p>관리자 테스트 중이에요. 실제 결제는 열려 있지 않아요.</p> : null}
           {forestSupport.admin && <a href="/admin">관리사무소</a>}
           {forestSupport.csrf && <form method="post" action="/api/forest">
             <input type="hidden" name="action" value="logout" /><input type="hidden" name="csrf" value={forestSupport.csrf} />

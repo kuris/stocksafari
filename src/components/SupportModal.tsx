@@ -74,8 +74,8 @@ export const SupportModal: React.FC<SupportModalProps> = ({
                       <p>후원권을 구매하려면 먼저 로그인해 주세요. 관람에는 로그인이나 결제가 필요 없어요.</p>
                     </>
                   )}
-                  {account?.active && <p role="status">후원권 이용 중 · 모든 월드에서 광고를 표시하지 않아요.</p>}
-                  {account?.member && offerUrl && (
+                  {account?.active && <p role="status"><strong>이미 후원자이시네요.</strong> 후원권 이용 중이라 모든 월드에서 광고를 표시하지 않아요.</p>}
+                  {account?.member && !account.active && offerUrl && (
                     <>
                       <ul className="support-plan-list">
                         {plans.map(([id, plan]) => <li key={id}><b>{plan.title}</b><span>{plan.days}일 · {plan.amount.toLocaleString('ko-KR')}원</span></li>)}
