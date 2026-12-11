@@ -9,6 +9,7 @@ import { NewsTickerBar } from './components/NewsTickerBar'
 import { ObservationControls } from './components/ObservationControls'
 import { RateGauge } from './components/RateGauge'
 import { StockDetailPanel } from './components/StockDetailPanel'
+import { useForestTraffic } from './useForestTraffic'
 import { SupportModal } from './components/SupportModal'
 import { TopBar } from './components/TopBar'
 import { getAnimalProfile } from './data/animals'
@@ -37,6 +38,7 @@ export const App: React.FC = () => {
 
   const [market, setMarket] = useState<MarketType>('KOSPI')
   const [worldId, setWorldId] = useState<ActiveWorldId>(() => loadSavedWorld())
+  useForestTraffic(worldId)
   const [worldTransition, setWorldTransition] = useState(false)
   const [supportOpen, setSupportOpen] = useState(() => new URLSearchParams(window.location.search).get('panel')==='gift')
   const [snapshot, setSnapshot] = useState<MarketSnapshot | null>(null)

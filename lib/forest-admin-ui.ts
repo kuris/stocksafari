@@ -60,14 +60,16 @@ function metricTable(value: unknown) {
 }
 function renderTraffic(t: Metric) {
   const today = multi(t.today), devices = rows(t.devices), trend = rows(t.trend30)
+  const zone=t.source==='first-party'?'한국 시간':'UTC'
   const connected = t.status === 'connected'
   const counted = devices.filter(r=>typeof r.visitors==='number' && Number.isFinite(r.visitors))
   const devTotal = counted.reduce((total, r)=>total+Number(r.visitors),0)
   const deviceRatio = (pat: RegExp) => devTotal && counted.length ? percentage(100 * counted.filter(r=>typeof r.name==='string' && pat.test(r.name)).reduce((total, r)=>total+Number(r.visitors),0) / devTotal) : '미연동'
   return `<p><span class="state">${connected ? 'Vercel Web Analytics 연결됨' : t.status === 'error' ? 'Vercel 통계 조회 오류' : 'Vercel Web Analytics 미연동'}</span></p>
+  ${t.source==='first-party'?'<p>실제 방문 기록 기준. 방문자는 익명 브라우저 탭 단위이며 이전 기록은 소급하지 않습니다.</p>':''}
   ${grid([['현재 접속자','미연동'],['최근 1시간 방문자',num(t.recentHourVisitors)],['오늘 방문자',num(today.visitors)],['오늘 페이지뷰',num(today.pageviews)],['어제 대비 방문자',percentage(t.visitorChangePct)],['평균 체류시간','미연동'],['PC 비율',deviceRatio(/^(?:desktop|pc)$/i)],['모바일 비율',deviceRatio(/^(?:mobile|phone)$/i)],['신규 방문자','미연동'],['재방문자','미연동']])}
-  <details><summary>최근 7일 방문 추이 (UTC)</summary>${metricTable(t.trend7 ?? trend.slice(-7))}</details>
-  <details><summary>최근 30일 방문 추이 (UTC)</summary>${metricTable(trend)}</details>
+  <details><summary>최근 7일 방문 추이 (${zone})</summary>${metricTable(t.trend7 ?? trend.slice(-7))}</details>
+  <details><summary>최근 30일 방문 추이 (${zone})</summary>${metricTable(trend)}</details>
   <details><summary>인기 페이지 · 유입 경로</summary><h3>인기 페이지</h3>${metricTable(t.pages)}<h3>유입 경로</h3>${metricTable(t.referrers)}</details>`
 }
 function renderAds(a: Metric) {
