@@ -1,9 +1,17 @@
 import postgres from 'postgres'
+import {AsyncLocalStorage} from 'node:async_hooks'
 import {timeLimit} from './forest-core.js'
 import { X509Certificate } from 'node:crypto'
 type Sql = ReturnType<typeof postgres>
-let client:Sql|undefined, resolving:Promise<Sql>|undefined
+type Scope={client?:Sql;resolving?:Promise<Sql>;closed?:boolean}
+const local=new AsyncLocalStorage<Scope>()
+let preferredUrl:string|undefined
+export function withForestDb<T>(fn:()=>Promise<T>):Promise<T>{
+ const scope:Scope={}
+ return local.run(scope,async()=>{try{return await fn()}finally{scope.closed=true;if(scope.client)void scope.client.end({timeout:1}).catch(()=>{})}})
+}
 export function db() {
+ const client=local.getStore()?.client
  if(!client)throw Error('db_unavailable')
  return client
 }
@@ -26,24 +34,32 @@ async function trustedSupabaseCa(){
  return cachedCa=pem
 }
 export async function readyDb():Promise<Sql> {
- if(client)return client
+ const scope=local.getStore()
+ if(!scope||scope.closed)throw Error('db_scope')
+ if(scope.client)return scope.client
  const configured=process.env.FOREST_DATABASE_URL
  if(!configured)throw Error('db_unconfigured')
- if(!resolving)resolving=(async()=>{
+ if(!scope.resolving)scope.resolving=(async()=>{
   const ca=await trustedSupabaseCa().catch(()=>{console.warn('Forest database CA download failed'); throw Error('ca_unavailable')})
-  const choices=endpoints(configured).map(url=>postgres(url,{max:2,idle_timeout:15,connect_timeout:4,prepare:false,ssl:{ca,rejectUnauthorized:true,servername:new URL(url).hostname}}))
+  const opts={max:1,max_pipeline:1,idle_timeout:3,connect_timeout:4,prepare:false}
+  const urls=endpoints(configured)
+  const candidates=preferredUrl&&urls.includes(preferredUrl)?[preferredUrl]:urls
+  const choices=candidates.map(url=>({url,sql:postgres(url,{...opts,ssl:{ca,rejectUnauthorized:true,servername:new URL(url).hostname}})}))
   try {
-   const winner=await timeLimit(Promise.any(choices.map(async sql=>{await sql`select singleton from stock_forest.settings where singleton`;return sql})),5500,'pooler_timeout')
-   client=winner
-   return winner
+   const winner=await timeLimit(Promise.any(choices.map(async candidate=>{await candidate.sql`select singleton from stock_forest.settings where singleton`;return candidate})),5000,'pooler_timeout')
+   if(scope.closed)throw Error('db_scope_closed')
+   preferredUrl=winner.url
+   scope.client=winner.sql
+   return winner.sql
   } catch (e) {
+   preferredUrl=undefined
    const safeCode=(v:unknown)=>typeof v==='string'&&/^[A-Z0-9_]{2,32}$/.test(v)?v:'UNKNOWN'
    const codes=e instanceof AggregateError?e.errors.map(x=>safeCode(x?.code)):[]
    console.warn('Forest database preflight failed: '+codes.join(','))
    throw Error('db_unavailable')
-  } finally {for(const sql of choices)if(sql!==client)void sql.end({timeout:0}).catch(()=>{})}
- })().finally(()=>{resolving=undefined})
- return resolving
+  } finally {for(const {sql} of choices)if(sql!==scope.client)void sql.end({timeout:1}).catch(()=>{})}
+ })().finally(()=>{scope.resolving=undefined})
+ return scope.resolving
 }
 export async function settings() {
  const [s]=await (await readyDb())`select login_open as "loginOpen",sales_open as "salesOpen",test_mode as "testMode" from stock_forest.settings where singleton`

@@ -1,7 +1,7 @@
 import type { VercelRequest,VercelResponse } from '@vercel/node'
 import { account,begin,config,csrfFor,finish,hasSession,logout } from '../lib/forest-auth.js'
 import { checkedDate,emailKey,expires,isAdmin,isPlan,PLANS,purchaseUrl,releaseArmed,secretMatch,timeLimit,validEmail } from '../lib/forest-core.js'
-import { db,settings,supportFor } from '../lib/forest-db.js'
+import { db,settings,supportFor,withForestDb } from '../lib/forest-db.js'
 import { ledgerEnabled,reconcile } from '../lib/forest-orders.js'
 import { getForestMetrics } from '../lib/forest-metrics.js'
 import { renderForestAdmin,renderForestLogin,type ForestAdminModel } from '../lib/forest-admin-ui.js'
@@ -29,15 +29,15 @@ const plans=()=>Object.fromEntries(Object.entries(PLANS).map(([p,v])=>[p,{...v,u
 const salesReady=()=>ledgerEnabled()&&Object.values(plans()).every(x=>x.url)
 async function dashboard(who:{email:string;hash:string},cfg:NonNullable<ReturnType<typeof config>>, req:VercelRequest){
  const sql=db()
- const [flags,grants,orders,requests,notices,audit,metrics,status,counts,expiring]=await Promise.all([
-  settings(),
-  sql`select id,email,plan,expires_at,created_at,source,case when revoked_at is not null then 'revoked' when expires_at<=now() then 'expired' else 'active' end status from stock_forest.grants order by created_at desc limit 100`,
-  sql`select id,email,plan,amount,status,paid_at from stock_forest.orders order by paid_at desc limit 100`,
-  sql`select id,email,created_at,symbol,animal,reason,status,note from stock_forest.requests order by created_at desc limit 100`,
-  sql`select id,title,body,created_at from stock_forest.notices order by created_at desc limit 100`,
-  sql`select action,created_at from stock_forest.audit order by id desc limit 60`,
-  timeLimit(getForestMetrics(),2200,'metrics_timeout').catch(()=>({traffic:{status:'error'},ads:{status:'error'}})),timeLimit(checkMarket(),1600,'market_timeout').catch(()=>({apiStatus:'최근 확인 지연'})),
-  sql`with dates as (
+ const [[result],metrics,status]=await Promise.all([
+  sql`select jsonb_build_object(
+    'flags',(select to_jsonb(f) from (select login_open as "loginOpen",sales_open as "salesOpen",test_mode as "testMode" from stock_forest.settings where singleton) f),
+    'grants', (select coalesce(jsonb_agg(widget),'[]'::jsonb) from (select id,email,plan,expires_at,created_at,source,case when revoked_at is not null then 'revoked' when expires_at<=now() then 'expired' else 'active' end status from stock_forest.grants order by created_at desc limit 100) widget),
+    'orders', (select coalesce(jsonb_agg(widget),'[]'::jsonb) from (select id,email,plan,amount,status,paid_at from stock_forest.orders order by paid_at desc limit 100) widget),
+    'requests', (select coalesce(jsonb_agg(widget),'[]'::jsonb) from (select id,email,created_at,symbol,animal,reason,status,note from stock_forest.requests order by created_at desc limit 100) widget),
+    'notices', (select coalesce(jsonb_agg(widget),'[]'::jsonb) from (select id,title,body,created_at from stock_forest.notices order by created_at desc limit 100) widget),
+    'audit', (select coalesce(jsonb_agg(widget),'[]'::jsonb) from (select action,created_at from stock_forest.audit order by id desc limit 60) widget),
+    'counts', (select to_jsonb(widget) from (with dates as (
     select date_trunc('day', now() at time zone 'Asia/Seoul') at time zone 'Asia/Seoul' as today,
            date_trunc('month', now() at time zone 'Asia/Seoul') at time zone 'Asia/Seoul' as this_month
    )
@@ -52,19 +52,28 @@ async function dashboard(who:{email:string;hash:string},cfg:NonNullable<ReturnTy
     coalesce(sum(amount) filter(where status='paid' and paid_at>=today),0)::float "todayGross",
     coalesce(sum(amount) filter(where status='paid' and paid_at>=this_month),0)::float "monthGross",
     coalesce(sum(amount) filter(where status='paid'),0)::float "lifeGross"
-    from stock_forest.orders o cross join dates left join stock_forest.members m on m.email=o.email`,
-   sql`select g.email, (array_agg(g.plan order by g.expires_at desc))[1] as plan, max(g.expires_at) as expires_at from stock_forest.grants g left join stock_forest.orders o on o.id=g.order_id
+    from stock_forest.orders o cross join dates left join stock_forest.members m on m.email=o.email) widget),
+    'expiring', (select coalesce(jsonb_agg(widget),'[]'::jsonb) from (select g.email, (array_agg(g.plan order by g.expires_at desc))[1] as plan, max(g.expires_at) as expires_at from stock_forest.grants g left join stock_forest.orders o on o.id=g.order_id
      where g.revoked_at is null and g.starts_at<=now() and g.expires_at>now() and (g.source='manual' or(o.status='paid' and o.checked_at>now()-interval '10 minutes'))
-     group by g.email having max(g.expires_at)<=now()+interval '7 days' order by max(g.expires_at) limit 100`
+     group by g.email having max(g.expires_at)<=now()+interval '7 days' order by max(g.expires_at) limit 100) widget)
+  ) as snapshot`,
+  timeLimit(getForestMetrics(),2200,'metrics_timeout').catch(()=>({traffic:{status:'error'},ads:{status:'error'}})),timeLimit(checkMarket(),1600,'market_timeout').catch(()=>({apiStatus:'최근 확인 지연'})),
  ])
- const row=counts[0]!
+ const v=result?.snapshot
+ if(!v||!v.flags||!v.counts)throw Error('dashboard_snapshot')
+ const {flags,grants,orders,requests,notices,audit,expiring,counts:row}=v as {
+  flags:{loginOpen:boolean;salesOpen:boolean;testMode:boolean};grants:Record<string,unknown>[];orders:Record<string,unknown>[];
+  requests:Record<string,unknown>[];notices:Record<string,unknown>[];audit:Record<string,unknown>[];
+  expiring:Record<string,unknown>[];counts:Record<string,number>;
+ }
  const model={account:{email:who.email},csrf:csrfFor(who.hash,cfg),settings:{...flags,releaseArmed:releaseArmed()},grants:grants.map(dateString),orders:orders.map(dateString),requests:requests.map(dateString),notices:notices.map(dateString),audit:audit.map(dateString),metrics,status,
   support:{members:row.members,all:row.all,active:row.active, ...(ledgerEnabled()?row:{}),expiring:expiring.map(dateString), conversion:ledgerEnabled()&&row.members>0 ? Number(row.converted)/Number(row.members)*100:null},ledgerReady:ledgerEnabled(),
   message:req.query.saved==='1'?'변경사항을 저장했습니다.':req.query.saved==='error'?'변경하지 못했습니다. 입력값과 연결 상태를 확인하세요.':undefined,
  } as unknown as ForestAdminModel
  return renderForestAdmin(model)
 }
-export default async function handler(req:VercelRequest,res:VercelResponse) {
+export default function handler(req:VercelRequest,res:VercelResponse) {return withForestDb(()=>handle(req,res))}
+async function handle(req:VercelRequest,res:VercelResponse) {
  res.setHeader('Cache-Control','private, no-store, max-age=0')
  res.setHeader('X-Robots-Tag','noindex, nofollow')
  res.setHeader('X-Content-Type-Options','nosniff')
