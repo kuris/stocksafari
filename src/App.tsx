@@ -38,7 +38,7 @@ export const App: React.FC = () => {
   const [market, setMarket] = useState<MarketType>('KOSPI')
   const [worldId, setWorldId] = useState<ActiveWorldId>(() => loadSavedWorld())
   const [worldTransition, setWorldTransition] = useState(false)
-  const [supportOpen, setSupportOpen] = useState(false)
+  const [supportOpen, setSupportOpen] = useState(() => new URLSearchParams(window.location.search).get('panel')==='gift')
   const [snapshot, setSnapshot] = useState<MarketSnapshot | null>(null)
   const [apiError, setApiError] = useState<string | null>(null)
 
@@ -412,7 +412,15 @@ export const App: React.FC = () => {
       <SupportModal
         open={supportOpen}
         worldId={worldId}
-        onClose={() => setSupportOpen(false)}
+        account={forestSupport}
+        onClose={() => {
+          setSupportOpen(false)
+          const url=new URL(window.location.href)
+          if(url.searchParams.get('panel')==='gift'){
+            url.searchParams.delete('panel')
+            history.replaceState(history.state,'',url.pathname+url.search+url.hash)
+          }
+        }}
         onSendSupport={() => {
           audioRef.current?.playEffect(worldId === 'santa' ? 'gift_deliver' : 'click')
           engineRef.current?.triggerSupportCelebration()

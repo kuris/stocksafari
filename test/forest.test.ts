@@ -1,3 +1,6 @@
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { SupportModal } from '../src/components/SupportModal'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
@@ -114,6 +117,9 @@ test('Google 복귀 응답은 세션 쿠키 하나를 먼저 저장하고 같은
  assert.match(cookie!,/^__Host-forest-session=[\w-]{43}; Path=\/; Secure; HttpOnly; SameSite=Lax; Max-Age=28800$/)
  assert.doesNotMatch(html,new RegExp(secret))
  assert.match(html,/href="\/admin\?from=google"/)
+ const gift=String(completeForestLogin(response as never,secret,false,true))
+ assert.ok(gift.includes('href="/?panel=gift"'))
+ assert.doesNotMatch(gift,/관리사무소/)
 })
 
 test('회수된 행에는 다시 회수하거나 만료를 변경하는 버튼이 없다',()=>{
@@ -134,4 +140,14 @@ test('관리사무소에 리틀리 링크만 노출하고 외부 사이트는 �
  assert.match(html,/https:\/\/litt.ly\/chatgpts\/sale\/dummy-a/)
  assert.doesNotMatch(html,/littly.invalid|sale\/nope/)
  assert.match(html,/미연결/)
+})
+
+test('선물 보내기의 구매는 로그인 이후에만, 문의 메일과 무료 선물은 구분',()=>{
+ const props={open:true,worldId:'santa' as const,onClose:()=>{},onSendSupport:()=>{}}
+ const guest=renderToStaticMarkup(createElement(SupportModal,{...props,account:{active:false,login:true,contactEmail:'support@example.test'}}))
+ assert.match(guest,/Google로 로그인/);assert.match(guest,/mailto:support@example.test/)
+ assert.match(guest,/무료로 크리스마스 선물 보내기/);assert.doesNotMatch(guest,/리틀리에서 후원권 선택/)
+ const plans={monthly:{title:'월간',days:30,amount:1000,url:'https://litt.ly/example/sale/passes'},annual:{title:'연간',days:365,amount:3650,url:'https://litt.ly/example/sale/passes'}}
+ const member=renderToStaticMarkup(createElement(SupportModal,{...props,account:{active:true,member:true,plans}}))
+ assert.match(member,/1,000원/);assert.match(member,/3,650원/);assert.match(member,/리틀리에서 후원권 선택/);assert.match(member,/후원권 이용 중/);assert.doesNotMatch(member,/Google로 로그인/)
 })

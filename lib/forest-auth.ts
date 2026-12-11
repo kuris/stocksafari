@@ -14,9 +14,9 @@ function cookie(req:VercelRequest,name:string) {
  return matches.length===1 ? matches[0].slice(name.length+1) : ''
 }
 const setCookie=(name:string,value:string,age:number)=>name+'='+value+'; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age='+age
-type Flow={verifier:string;until:number;admin:boolean;pilot?:boolean}
+type Flow={verifier:string;until:number;admin:boolean;pilot?:boolean;gift?:boolean}
 export function begin(req:VercelRequest,res:VercelResponse,cfg:NonNullable<ReturnType<typeof config>>){
- const f:Flow={verifier:random(),until:Date.now()+600000,admin:req.query.from!=='public'&&req.query.from!=='test',pilot:req.query.from==='test'}
+ const f:Flow={verifier:random(),until:Date.now()+600000,admin:req.query.from!=='public'&&req.query.from!=='test',pilot:req.query.from==='test',gift:req.query.from==='public'&&req.query.return==='gift'}
  res.setHeader('Set-Cookie',setCookie(flowCookie,seal(f,cfg.key),600))
  const q=new URLSearchParams({provider:'google',redirect_to:cfg.callback,code_challenge:digest(f.verifier),code_challenge_method:'s256',prompt:'select_account'})
  return res.redirect(303,cfg.authUrl+'/auth/v1/authorize?'+q)
@@ -47,11 +47,11 @@ export async function finish(req:VercelRequest,res:VercelResponse,cfg:NonNullabl
   await sql`delete from stock_forest.sessions where sub=${user.id!} and expires_at<=now()`
   await sql`insert into stock_forest.sessions(hash,sub,expires_at) values(${hash},${user.id!},now()+interval '8 hours')`
  })
- return completeForestLogin(res,id,f.admin)
+ return completeForestLogin(res,id,f.admin,f.gift===true)
 }
 // Commit the first-party session before leaving the cross-site OAuth callback.
-export function completeForestLogin(res:VercelResponse,id:string,admin:boolean) {
- const dest=admin?'/admin?from=google':'/'
+export function completeForestLogin(res:VercelResponse,id:string,admin:boolean,gift=false) {
+ const dest=admin?'/admin?from=google':gift?'/?panel=gift':'/'
  res.setHeader('Set-Cookie',setCookie(sessions,id,28800))
  res.setHeader('Content-Type','text/html; charset=utf-8')
  return res.status(200).send('<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="refresh" content="1;url='+dest+'"><title>증권의 숲 로그인 완료</title></head><body style="font-family:system-ui;padding:2rem"><h1>Google 로그인을 완료했어요</h1><p><a href="'+dest+'">'+(admin?'관리사무소 열기':'증권의 숲 열기')+'</a></p></body></html>')
