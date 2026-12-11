@@ -11,13 +11,29 @@ const cfg=()=>{
 export const ledgerEnabled=()=>!!cfg()
 type LedgerConfig=Pick<NonNullable<ReturnType<typeof cfg>>,'header'|'paid'|'refunded'|'category'|'start'>
 const parseTimestamp=(v:string)=>{
- const m=v.match(/^(\d{10,24})\s+\(?((?:20)?\d\d)[.\/-]\s*(\d{1,2})[.\/-]\s*(\d{1,2})\s+(\d{1,2}):(\d\d)(?::(\d\d))?\)?$/)
+ const m=v.match(/^(\d{10,24})(?=\s|\()\s*\(?((?:20)?\d\d)[.\/-]\s*(\d{1,2})[.\/-]\s*(\d{1,2})\s+(\d{1,2}):(\d\d)(?::(\d\d))?\)?$/)
  if(!m)return null
  const [,id,y,mo,d,h,min,sec='0']=m
  const a=[Number(y.length===2?'20'+y:y),+mo-1,+d,+h,+min,+sec] as const
  const check=new Date(Date.UTC(...a))
  if([check.getUTCFullYear(),check.getUTCMonth(),check.getUTCDate(),check.getUTCHours(),check.getUTCMinutes(),check.getUTCSeconds()].some((n,i)=>n!==a[i]))return null
  return {id,at:new Date(+check-9*3600000)}
+}
+// Littly's linked sheet prefixes settlement status with a Korean date.
+// Do not match a substring or use a blank cell as proof of payment.
+function ledgerStatus(value:unknown,cfg:LedgerConfig):'paid'|'refunded'|'held' {
+ const raw=txt(value)
+ if(raw===cfg.refunded)return 'refunded'
+ if(raw===cfg.paid)return 'paid'
+ if(cfg.header!=='정산 여부')return 'held'
+ const m=raw.match(/^(20)?(\d{2})\.(\d{2})\.(\d{2})\(([일월화수목금토])\) (정산 예정|정산 완료|결제 취소)$/)
+ if(!m)return 'held'
+ const [,century,year,month,day,dow,label]=m
+ const y=Number((century??'20')+year),date=new Date(Date.UTC(y,+month-1,+day))
+ if(date.getUTCFullYear()!==y||date.getUTCMonth()!==+month-1||date.getUTCDate()!==+day||'일월화수목금토'[date.getUTCDay()]!==dow)return 'held'
+ if(label==='결제 취소'&&cfg.refunded===label)return 'refunded'
+ if(cfg.paid==='정산 예정'&&(label==='정산 예정'||label==='정산 완료'))return 'paid'
+ return label===cfg.paid?'paid':'held'
 }
 type Order={id:string;email:string;plan:Plan;amount:number;at:Date;status:'paid'|'refunded'|'held';note:string}
 export function parseLedger(values:unknown, config:LedgerConfig, now=Date.now()): Order[] {
@@ -34,11 +50,11 @@ export function parseLedger(values:unknown, config:LedgerConfig, now=Date.now())
   const o=parseTimestamp(txt(row[idc]))
   if(!o||+o.at<config.start||+o.at>now)continue
   if(!plan||txt(row[cc])!==config.category)continue
-  const email=emailKey(row[ec]), price=txt(row[ac]), s=txt(row[sc])
+  const email=emailKey(row[ec]), price=txt(row[ac]), status=ledgerStatus(row[sc],config)
   const amount=/^(?:\d+|\d{1,3}(?:,\d{3})+)(?:\s*(?:원|KRW))?$/.test(price)?Number(price.replace(/[,\s]|원|KRW/g,'')):NaN
   // If a provider ledger reports the net total after a full cancellation, a zero amount can only revoke.
-  if(!validEmail(email)||(amount!==PLANS[plan].amount&&!(amount===0&&s===config.refunded))){pending.add(o.id);continue}
-  const record={...o,email,plan,amount:PLANS[plan].amount,status:s===config.refunded?'refunded':s===config.paid?'paid':'held',note:noteIndex>=0?txt(row[noteIndex]).slice(0,900):''} as const
+  if(!validEmail(email)||(amount!==PLANS[plan].amount&&!(amount===0&&status==='refunded'))){pending.add(o.id);continue}
+  const record={...o,email,plan,amount:PLANS[plan].amount,status,note:noteIndex>=0?txt(row[noteIndex]).slice(0,900):''} as const
   records.set(o.id,[...records.get(o.id)??[],record])
  }
  return [...records.values()].map(rows=>{

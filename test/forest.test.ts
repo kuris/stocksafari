@@ -36,6 +36,21 @@ test('리틀리 결제, 중복 행, 환불 우선 및 금액 충돌',()=>{
  assert.equal(parseLedger([head,a,a.map((x,i)=>i===4?'999':x)],cfg,now)[0].status,'held')
  assert.throws(()=>parseLedger([head.slice(0,-2),a],cfg,now))
 })
+test('실제 리틀리 시트 형식은 날짜 붙은 정산 상태와 붙여 쓴 주문번호를 처리',()=>{
+ const h=['주문번호(주문일시)','분류','이메일','상품명','총 결제 금액','정산 여부']
+ const cfg={header:'정산 여부',paid:'정산 예정',refunded:'결제 취소',category:'판매',start:Date.parse('2026-12-11T00:00:00+09:00')}
+ const now=Date.parse('2026-12-11T02:00:00Z')
+ const order=['123456789123(26.12.11 09:41)','판매','buyer@example.test','월간 사료 후원권 (30일)',1000,'26.12.18(금) 정산 예정']
+ const edit=(v:unknown,a=1000,name=order[3])=>[...order.slice(0,3),name,a,v]
+ assert.equal(parseLedger([h,order],cfg,now)[0].status,'paid')
+ assert.equal(parseLedger([h,edit('26.12.18(금) 정산 완료')],cfg,now)[0].status,'paid')
+ assert.equal(parseLedger([h,order,edit('26.12.11(금) 결제 취소',0)],cfg,now)[0].status,'refunded')
+ for(const bad of ['', '26.02.30(월) 정산 예정','26.12.18(월) 정산 예정','26.12.18(금) 정산 예정(보류)','취소 신청']) {
+   assert.equal(parseLedger([h,edit(bad)],cfg,now)[0].status,'held')
+ }
+ assert.equal(parseLedger([h,edit('26.12.18(금) 정산 예정',0)],cfg,now).length,0)
+ assert.equal(parseLedger([h,edit('26.12.11(금) 결제 취소',0,'[테스트] 월간 사료 후원권 (30일·0원)')],cfg,now).length,0)
+})
 test('관리자 HTML은 광고를 로드하지 않고 외부 입력을 이스케이프',()=>{
  const h=renderForestAdmin({account:{email:'<script>test</script>'},csrf:'check',settings:{},metrics:{ads:{},traffic:{}}})
  assert.match(h,/증권의 숲 관리사무소/);assert.match(h,/미연동/)
