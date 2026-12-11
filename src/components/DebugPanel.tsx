@@ -73,14 +73,14 @@ export const DebugPanel: React.FC<DebugPanelProps> = ({
         </div>
 
         {(account?.login || account?.member) && (
-          <section className="debug-section" aria-label="계정">
-            <div className="debug-label">🔐 계정</div>
+          <section className="debug-section settings-account-line" aria-label="계정">
+            <span className="settings-account-label">계정</span>
             {account.member ? (
               <div className="support-utilities">
-                <span>Google 계정으로 로그인됨</span>
+                <span>Google 로그인됨</span>
                 {account.csrf && <form method="post" action="/api/forest"><input type="hidden" name="action" value="logout" /><input type="hidden" name="csrf" value={account.csrf} /><button type="submit">로그아웃</button></form>}
               </div>
-            ) : <a className="support-account-link" href="/api/forest?action=login&amp;from=public">Google로 로그인</a>}
+            ) : <a className="settings-account-login" href="/api/forest?action=login&amp;from=public">Google로 로그인</a>}
           </section>
         )}
 
