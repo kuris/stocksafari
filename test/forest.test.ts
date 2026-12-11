@@ -159,6 +159,8 @@ test('선물 보내기는 기존 후원자 구매 링크를 숨기고 무료 선
 
 test('설정의 주문 취소 안내는 7일을 알려주되 법정 권리나 요청 경로를 차단하지 않는다',()=>{
  const html=renderToStaticMarkup(createElement(OrderCancellationHelp,{contactEmail:'support@example.test'}))
+ assert.match(html,/<details class="debug-section settings-cancel-details">/)
+ assert.match(html,/<summary>주문 취소 안내<\/summary>/)
  assert.match(html,/구매일로부터 7일 이내/)
  assert.match(html,/7일이 지나도 문의/)
  assert.match(html,/보낸 것만으로 결제가 취소되지는/)

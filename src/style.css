@@ -950,3 +950,14 @@ html, body, #root {
 .support-utilities { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
 .support-utilities a,.support-utilities button { display: inline-flex; align-items: center; gap: 5px; padding: 7px 0; background: transparent; border: 0; color: #dfd6ee; font: inherit; font-size: 12px; text-decoration: underline; cursor: pointer; }
 .support-utilities:empty { display: none; }
+
+/* Keep account and cancellation utilities compact inside the settings dialog. */
+.settings-account-line{display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px;font-size:12px;color:#cbd5e1}
+.settings-account-label{font-weight:700;color:#fde68a}
+.settings-account-line .support-utilities{gap:0 12px}
+.settings-account-login,.settings-cancel-link{color:#dfd6ee;font-size:12px;text-decoration:underline;min-height:28px;display:inline-flex;align-items:center;gap:5px}
+.settings-cancel-details{font-size:12px;color:#cbd5e1}
+.settings-cancel-details>summary{cursor:pointer;width:fit-content;padding:4px 0;color:#cbd5e1}
+.settings-cancel-details>summary:focus-visible{outline:1px solid #fde68a;outline-offset:3px}
+.settings-cancel-body{margin-top:6px;display:grid;gap:6px;line-height:1.55}
+.settings-cancel-body p{margin:0}
