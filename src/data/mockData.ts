@@ -1,4 +1,5 @@
 import type { MarketSnapshot, MarketType, StockItem } from '../types/market'
+import { getMarketOption } from './markets'
 
 export type TestScenarioId =
   | 'bull'
@@ -37,9 +38,37 @@ const BASE_STOCKS: Array<Omit<StockItem, 'market'>> = [
   { code: '051910', name: 'LG화학', price: 292000, change: -5500, changeRate: -1.85, marketCapEok: 206000, volume: 390000, tradingValueEok: 1138, tradeStop: false, delisting: false },
 ]
 
+const US_NASDAQ_STOCKS: Array<Omit<StockItem, 'market'>> = [
+  { code: 'AAPL', name: 'Apple', price: 242, change: 4.5, changeRate: 1.89, marketCapEok: 36500000, volume: 48200000, tradingValueEok: 116600, tradeStop: false, delisting: false },
+  { code: 'NVDA', name: 'NVIDIA', price: 138, change: 6.2, changeRate: 4.7, marketCapEok: 33800000, volume: 215000000, tradingValueEok: 296700, tradeStop: false, delisting: false },
+  { code: 'MSFT', name: 'Microsoft', price: 446, change: 5.1, changeRate: 1.16, marketCapEok: 33100000, volume: 19400000, tradingValueEok: 86500, tradeStop: false, delisting: false },
+  { code: 'AMZN', name: 'Amazon', price: 224, change: -2.8, changeRate: -1.23, marketCapEok: 23500000, volume: 34200000, tradingValueEok: 76600, tradeStop: false, delisting: false },
+  { code: 'META', name: 'Meta', price: 618, change: 14.3, changeRate: 2.37, marketCapEok: 15600000, volume: 12800000, tradingValueEok: 79100, tradeStop: false, delisting: false },
+  { code: 'GOOGL', name: 'Alphabet', price: 192, change: 2.1, changeRate: 1.11, marketCapEok: 23600000, volume: 24500000, tradingValueEok: 47000, tradeStop: false, delisting: false },
+  { code: 'TSLA', name: 'Tesla', price: 412, change: -12.4, changeRate: -2.92, marketCapEok: 13200000, volume: 82400000, tradingValueEok: 339400, tradeStop: false, delisting: false },
+  { code: 'AVGO', name: 'Broadcom', price: 234, change: 8.7, changeRate: 3.86, marketCapEok: 10900000, volume: 28100000, tradingValueEok: 65700, tradeStop: false, delisting: false },
+  { code: 'COST', name: 'Costco', price: 965, change: 7.5, changeRate: 0.78, marketCapEok: 4280000, volume: 1950000, tradingValueEok: 18800, tradeStop: false, delisting: false },
+  { code: 'NFLX', name: 'Netflix', price: 924, change: -9.2, changeRate: -0.99, marketCapEok: 3960000, volume: 3420000, tradingValueEok: 31600, tradeStop: false, delisting: false },
+]
+
+const US_NYSE_STOCKS: Array<Omit<StockItem, 'market'>> = [
+  { code: 'BRK.B', name: 'Berkshire Hathaway', price: 468, change: 3.8, changeRate: 0.82, marketCapEok: 10100000, volume: 3800000, tradingValueEok: 17700, tradeStop: false, delisting: false },
+  { code: 'LLY', name: 'Eli Lilly', price: 812, change: 18.4, changeRate: 2.32, marketCapEok: 7720000, volume: 3120000, tradingValueEok: 25300, tradeStop: false, delisting: false },
+  { code: 'JPM', name: 'JPMorgan Chase', price: 246, change: 2.9, changeRate: 1.19, marketCapEok: 6940000, volume: 8450000, tradingValueEok: 20700, tradeStop: false, delisting: false },
+  { code: 'WMT', name: 'Walmart', price: 94, change: 1.1, changeRate: 1.18, marketCapEok: 7560000, volume: 15200000, tradingValueEok: 14200, tradeStop: false, delisting: false },
+  { code: 'V', name: 'Visa', price: 318, change: -2.4, changeRate: -0.75, marketCapEok: 6320000, volume: 5640000, tradingValueEok: 17900, tradeStop: false, delisting: false },
+  { code: 'XOM', name: 'Exxon Mobil', price: 112, change: -1.8, changeRate: -1.58, marketCapEok: 4920000, volume: 14800000, tradingValueEok: 16500, tradeStop: false, delisting: false },
+  { code: 'UNH', name: 'UnitedHealth', price: 518, change: -8.5, changeRate: -1.61, marketCapEok: 4780000, volume: 4120000, tradingValueEok: 21300, tradeStop: false, delisting: false },
+  { code: 'MA', name: 'Mastercard', price: 528, change: 4.9, changeRate: 0.94, marketCapEok: 4860000, volume: 2650000, tradingValueEok: 13900, tradeStop: false, delisting: false },
+  { code: 'JNJ', name: 'Johnson & Johnson', price: 148, change: 0.6, changeRate: 0.41, marketCapEok: 3560000, volume: 6820000, tradingValueEok: 10100, tradeStop: false, delisting: false },
+  { code: 'KO', name: 'Coca-Cola', price: 63, change: 0.3, changeRate: 0.48, marketCapEok: 2720000, volume: 13900000, tradingValueEok: 8700, tradeStop: false, delisting: false },
+]
+
 export function createTestMarketSnapshot(market: MarketType, scenario: TestScenarioId): MarketSnapshot {
   const now = new Date().toISOString()
   const scenarioInfo = TEST_SCENARIOS.find((s) => s.id === scenario) ?? TEST_SCENARIOS[0]
+  const marketInfo = getMarketOption(market)
+  const sourceStocks = market === 'NASDAQ' ? US_NASDAQ_STOCKS : market === 'NYSE' ? US_NYSE_STOCKS : BASE_STOCKS
 
   let personalEok = 1200
   let foreignEok = 1800
@@ -47,7 +76,7 @@ export function createTestMarketSnapshot(market: MarketType, scenario: TestScena
   let programTotalEok = 680
   let indexRate = 1.45
 
-  const stocks: StockItem[] = BASE_STOCKS.map((s, idx) => {
+  const stocks: StockItem[] = sourceStocks.map((s, idx) => {
     let rate = s.changeRate
     let tradeStop = false
     let tradeStopText: string | undefined
@@ -133,8 +162,8 @@ export function createTestMarketSnapshot(market: MarketType, scenario: TestScena
     stale: false,
     index: {
       code: market,
-      name: market === 'KOSPI' ? '코스피' : '코스닥',
-      closePrice: market === 'KOSPI' ? Number((5260 * (1 + indexRate / 100)).toFixed(2)) : Number((725 * (1 + indexRate / 100)).toFixed(2)),
+      name: marketInfo.koreanName,
+      closePrice: Number((marketInfo.defaultIndexValue * (1 + indexRate / 100)).toFixed(2)),
       change: Number((52.4 * (indexRate / 1.5)).toFixed(2)),
       changeRate: indexRate,
       marketStatus: 'TEST',

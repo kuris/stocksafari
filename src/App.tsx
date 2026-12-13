@@ -13,6 +13,7 @@ import { useForestTraffic } from './useForestTraffic'
 import { SupportModal } from './components/SupportModal'
 import { TopBar } from './components/TopBar'
 import { getAnimalProfile } from './data/animals'
+import { loadSavedMarket, saveSelectedMarket } from './data/markets'
 import { createTestMarketSnapshot, type TestScenarioId } from './data/mockData'
 import { SafariAudioManager } from './engine/audio'
 import type { DialogueFrequency } from './engine/dialogueManager'
@@ -36,7 +37,7 @@ export const App: React.FC = () => {
   const engineRef = useRef<SafariEngine | null>(null)
   const audioRef = useRef<SafariAudioManager | null>(null)
 
-  const [market, setMarket] = useState<MarketType>('KOSPI')
+  const [market, setMarket] = useState<MarketType>(() => loadSavedMarket())
   const [worldId, setWorldId] = useState<ActiveWorldId>(() => loadSavedWorld())
   useForestTraffic(worldId)
   const [worldTransition, setWorldTransition] = useState(false)
@@ -277,7 +278,9 @@ export const App: React.FC = () => {
             handleChangeObservation({ type: 'stock', code: s.code })
           }}
           onChangeMarket={(m) => {
+            if (m === market) return
             audioRef.current?.playEffect('click')
+            saveSelectedMarket(m)
             setSelectedStock(null)
             setMarket(m)
           }}

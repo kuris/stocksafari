@@ -1,4 +1,4 @@
-export type MarketType = 'KOSPI' | 'KOSDAQ'
+export type MarketType = 'KOSPI' | 'KOSDAQ' | 'NASDAQ' | 'NYSE'
 
 export type DataStatus = 'REALTIME' | 'DELAYED' | 'CLOSE' | 'HOLIDAY' | 'FALLBACK' | 'TEST'
 

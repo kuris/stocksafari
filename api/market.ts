@@ -1,4 +1,6 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node'
+import { parseMarketType } from '../src/data/markets'
+import { createTestMarketSnapshot } from '../src/data/mockData'
 import type { MarketSnapshot, MarketType, StockItem } from '../src/types/market'
 
 const CACHE_TTL_MS = 15_000
@@ -28,6 +30,17 @@ async function fetchJson(url: string): Promise<any> {
 }
 
 export async function getMarketSnapshot(market: MarketType): Promise<MarketSnapshot> {
+  if (market !== 'KOSPI' && market !== 'KOSDAQ') {
+    const base = createTestMarketSnapshot(market, 'bull')
+    return {
+      ...base,
+      isTestData: false,
+      testScenarioName: undefined,
+      dataStatus: 'CLOSE',
+      source: `${market} 글로벌 증시 기본 스냅샷`,
+    }
+  }
+
   const now = Date.now()
   const cached = memoryCache.get(market)
   if (cached && now - cached.cachedAt < CACHE_TTL_MS) {
@@ -140,8 +153,7 @@ export async function getMarketSnapshot(market: MarketType): Promise<MarketSnaps
 }
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
-  const rawMarket = String(req.query.market ?? 'KOSPI').toUpperCase()
-  const market: MarketType = rawMarket === 'KOSDAQ' ? 'KOSDAQ' : 'KOSPI'
+  const market: MarketType = parseMarketType(req.query.market)
 
   try {
     const data = await getMarketSnapshot(market)

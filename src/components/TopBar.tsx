@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react'
 import { Eye, EyeOff, Gift, Heart, Maximize2, Search, Settings, Star, Volume2, VolumeX, BookOpen } from 'lucide-react'
 import type { MarketSnapshot, MarketType, StockItem } from '../types/market'
 import { VISIBLE_WORLD_LIST, WORLDS, type ActiveWorldId } from '../worlds/worldRegistry'
+import { MarketSelector } from './MarketSelector'
 
 interface TopBarProps {
   market: MarketType
@@ -88,20 +89,7 @@ export const TopBar: React.FC<TopBarProps> = ({
           </div>
         </div>
 
-        <div className="market-switch" role="group" aria-label="증시 선택">
-          <button
-            className={market === 'KOSPI' ? 'active' : ''}
-            onClick={() => onChangeMarket('KOSPI')}
-          >
-            KOSPI
-          </button>
-          <button
-            className={market === 'KOSDAQ' ? 'active' : ''}
-            onClick={() => onChangeMarket('KOSDAQ')}
-          >
-            KOSDAQ
-          </button>
-        </div>
+        <MarketSelector market={market} onChangeMarket={onChangeMarket} />
 
         <div className="world-switch" role="group" aria-label="월드 선택">
           {VISIBLE_WORLD_LIST.map((w) => (

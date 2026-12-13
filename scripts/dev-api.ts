@@ -2,6 +2,7 @@ import http from 'node:http'
 import { URL } from 'node:url'
 import { getMarketSnapshot } from '../api/market.ts'
 import { getStockDetail } from '../api/stock.ts'
+import { parseMarketType } from '../src/data/markets.ts'
 import type { MarketType } from '../src/types/market.ts'
 
 const PORT = 3001
@@ -11,8 +12,7 @@ const server = http.createServer(async (req, res) => {
   res.setHeader('Content-Type', 'application/json; charset=utf-8')
 
   if (url.pathname === '/api/market') {
-    const rawMarket = (url.searchParams.get('market') ?? 'KOSPI').toUpperCase()
-    const market: MarketType = rawMarket === 'KOSDAQ' ? 'KOSDAQ' : 'KOSPI'
+    const market: MarketType = parseMarketType(url.searchParams.get('market'))
     try {
       const data = await getMarketSnapshot(market)
       res.writeHead(200)
