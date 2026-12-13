@@ -1,4 +1,15 @@
-export type MarketType = 'KOSPI' | 'KOSDAQ' | 'NASDAQ' | 'NYSE'
+export type MarketType =
+  | 'KOSPI'
+  | 'KOSDAQ'
+  | 'NASDAQ'
+  | 'NYSE'
+  | 'NIKKEI'
+  | 'TOPIX'
+  | 'SSE'
+  | 'SZSE'
+  | 'HSI'
+  | 'STOXX50'
+  | 'DAX'
 
 export type DataStatus = 'REALTIME' | 'DELAYED' | 'CLOSE' | 'HOLIDAY' | 'FALLBACK' | 'TEST'
 

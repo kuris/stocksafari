@@ -76,6 +76,97 @@ export const MARKET_GROUPS: MarketCountryGroup[] = [
       },
     ],
   },
+  {
+    countryCode: 'JP',
+    countryName: '일본',
+    flag: '🇯🇵',
+    markets: [
+      {
+        id: 'NIKKEI',
+        name: 'NIKKEI 225',
+        koreanName: '니케이 225',
+        countryCode: 'JP',
+        countryName: '일본',
+        flag: '🇯🇵',
+        defaultIndexValue: 39450,
+      },
+      {
+        id: 'TOPIX',
+        name: 'TOPIX',
+        koreanName: '토픽스',
+        countryCode: 'JP',
+        countryName: '일본',
+        flag: '🇯🇵',
+        defaultIndexValue: 2740,
+      },
+    ],
+  },
+  {
+    countryCode: 'CN',
+    countryName: '중국',
+    flag: '🇨🇳',
+    markets: [
+      {
+        id: 'SSE',
+        name: 'SSE',
+        koreanName: '상하이종합',
+        countryCode: 'CN',
+        countryName: '중국',
+        flag: '🇨🇳',
+        defaultIndexValue: 3380,
+      },
+      {
+        id: 'SZSE',
+        name: 'SZSE',
+        koreanName: '선전성분',
+        countryCode: 'CN',
+        countryName: '중국',
+        flag: '🇨🇳',
+        defaultIndexValue: 10650,
+      },
+    ],
+  },
+  {
+    countryCode: 'HK',
+    countryName: '홍콩',
+    flag: '🇭🇰',
+    markets: [
+      {
+        id: 'HSI',
+        name: 'HSI',
+        koreanName: '항셍지수',
+        countryCode: 'HK',
+        countryName: '홍콩',
+        flag: '🇭🇰',
+        defaultIndexValue: 20450,
+      },
+    ],
+  },
+  {
+    countryCode: 'EU',
+    countryName: '유럽',
+    flag: '🇪🇺',
+    markets: [
+      {
+        id: 'STOXX50',
+        name: 'EURO STOXX 50',
+        koreanName: '유로스톡스 50',
+        countryCode: 'EU',
+        countryName: '유럽',
+        flag: '🇪🇺',
+        defaultIndexValue: 4980,
+      },
+      {
+        id: 'DAX',
+        name: 'DAX',
+        koreanName: '독일 DAX',
+        countryCode: 'EU',
+        countryName: '유럽',
+        flag: '🇪🇺',
+        defaultIndexValue: 20380,
+      },
+    ],
+  },
 ]
 
 export const ALL_MARKETS: MarketOption[] = MARKET_GROUPS.flatMap((group) => group.markets)

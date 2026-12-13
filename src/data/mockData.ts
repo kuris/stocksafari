@@ -64,11 +64,59 @@ const US_NYSE_STOCKS: Array<Omit<StockItem, 'market'>> = [
   { code: 'KO', name: 'Coca-Cola', price: 63, change: 0.3, changeRate: 0.48, marketCapEok: 2720000, volume: 13900000, tradingValueEok: 8700, tradeStop: false, delisting: false },
 ]
 
+const JP_STOCKS: Array<Omit<StockItem, 'market'>> = [
+  { code: '7203.T', name: 'Toyota', price: 2890, change: 45, changeRate: 1.58, marketCapEok: 4200000, volume: 24500000, tradingValueEok: 7080, tradeStop: false, delisting: false },
+  { code: '6758.T', name: 'Sony', price: 3340, change: 82, changeRate: 2.52, marketCapEok: 1950000, volume: 12100000, tradingValueEok: 4040, tradeStop: false, delisting: false },
+  { code: '6861.T', name: 'Keyence', price: 64200, change: -750, changeRate: -1.15, marketCapEok: 1480000, volume: 420000, tradingValueEok: 2690, tradeStop: false, delisting: false },
+  { code: '8306.T', name: 'MUFG', price: 1890, change: 34, changeRate: 1.83, marketCapEok: 2150000, volume: 38200000, tradingValueEok: 7220, tradeStop: false, delisting: false },
+  { code: '9984.T', name: 'SoftBank Group', price: 9420, change: 290, changeRate: 3.18, marketCapEok: 1320000, volume: 9850000, tradingValueEok: 9270, tradeStop: false, delisting: false },
+  { code: '8035.T', name: 'Tokyo Electron', price: 24850, change: 610, changeRate: 2.52, marketCapEok: 1120000, volume: 3120000, tradingValueEok: 7750, tradeStop: false, delisting: false },
+]
+
+const CN_STOCKS: Array<Omit<StockItem, 'market'>> = [
+  { code: '600519.SS', name: 'Kweichow Moutai', price: 1520, change: 18, changeRate: 1.2, marketCapEok: 3680000, volume: 2100000, tradingValueEok: 6120, tradeStop: false, delisting: false },
+  { code: '601398.SS', name: 'ICBC', price: 6.42, change: 0.08, changeRate: 1.26, marketCapEok: 4320000, volume: 182000000, tradingValueEok: 2240, tradeStop: false, delisting: false },
+  { code: '300750.SZ', name: 'CATL', price: 268, change: 9.4, changeRate: 3.63, marketCapEok: 2280000, volume: 19400000, tradingValueEok: 9980, tradeStop: false, delisting: false },
+  { code: '002594.SZ', name: 'BYD', price: 286, change: -4.2, changeRate: -1.45, marketCapEok: 1610000, volume: 11200000, tradingValueEok: 6150, tradeStop: false, delisting: false },
+  { code: '601318.SS', name: 'Ping An', price: 54.8, change: 1.1, changeRate: 2.05, marketCapEok: 1920000, volume: 42500000, tradingValueEok: 4470, tradeStop: false, delisting: false },
+  { code: '000858.SZ', name: 'Wuliangye', price: 144, change: -1.8, changeRate: -1.23, marketCapEok: 1080000, volume: 14200000, tradingValueEok: 3920, tradeStop: false, delisting: false },
+]
+
+const HK_STOCKS: Array<Omit<StockItem, 'market'>> = [
+  { code: '0700.HK', name: 'Tencent', price: 418, change: 11.4, changeRate: 2.8, marketCapEok: 7120000, volume: 18400000, tradingValueEok: 13800, tradeStop: false, delisting: false },
+  { code: '9988.HK', name: 'Alibaba', price: 88.5, change: 2.1, changeRate: 2.43, marketCapEok: 3180000, volume: 46200000, tradingValueEok: 7350, tradeStop: false, delisting: false },
+  { code: '3690.HK', name: 'Meituan', price: 168, change: -3.2, changeRate: -1.87, marketCapEok: 1890000, volume: 22800000, tradingValueEok: 6890, tradeStop: false, delisting: false },
+  { code: '1810.HK', name: 'Xiaomi', price: 31.4, change: 1.25, changeRate: 4.15, marketCapEok: 1420000, volume: 98400000, tradingValueEok: 5560, tradeStop: false, delisting: false },
+  { code: '0005.HK', name: 'HSBC', price: 74.6, change: 0.7, changeRate: 0.95, marketCapEok: 2480000, volume: 16200000, tradingValueEok: 2170, tradeStop: false, delisting: false },
+  { code: '1299.HK', name: 'AIA', price: 58.2, change: -0.6, changeRate: -1.02, marketCapEok: 1180000, volume: 24500000, tradingValueEok: 2560, tradeStop: false, delisting: false },
+]
+
+const EU_STOCKS: Array<Omit<StockItem, 'market'>> = [
+  { code: 'ASML.AS', name: 'ASML', price: 694, change: 19.2, changeRate: 2.85, marketCapEok: 4120000, volume: 1420000, tradingValueEok: 14700, tradeStop: false, delisting: false },
+  { code: 'MC.PA', name: 'LVMH', price: 642, change: -8.5, changeRate: -1.31, marketCapEok: 4780000, volume: 980000, tradingValueEok: 9420, tradeStop: false, delisting: false },
+  { code: 'SAP.DE', name: 'SAP', price: 238, change: 4.6, changeRate: 1.97, marketCapEok: 4180000, volume: 1850000, tradingValueEok: 6590, tradeStop: false, delisting: false },
+  { code: 'SIE.DE', name: 'Siemens', price: 192, change: 3.1, changeRate: 1.64, marketCapEok: 2290000, volume: 2150000, tradingValueEok: 6180, tradeStop: false, delisting: false },
+  { code: 'TTE.PA', name: 'TotalEnergies', price: 56.4, change: -0.7, changeRate: -1.23, marketCapEok: 1960000, volume: 5420000, tradingValueEok: 4580, tradeStop: false, delisting: false },
+  { code: 'ALV.DE', name: 'Allianz', price: 298, change: 2.4, changeRate: 0.81, marketCapEok: 1740000, volume: 890000, tradingValueEok: 3970, tradeStop: false, delisting: false },
+]
+
+const MARKET_STOCKS_MAP: Partial<Record<MarketType, Array<Omit<StockItem, 'market'>>>> = {
+  NASDAQ: US_NASDAQ_STOCKS,
+  NYSE: US_NYSE_STOCKS,
+  NIKKEI: JP_STOCKS,
+  TOPIX: JP_STOCKS,
+  SSE: CN_STOCKS,
+  SZSE: CN_STOCKS,
+  HSI: HK_STOCKS,
+  STOXX50: EU_STOCKS,
+  DAX: EU_STOCKS,
+}
+
 export function createTestMarketSnapshot(market: MarketType, scenario: TestScenarioId): MarketSnapshot {
   const now = new Date().toISOString()
   const scenarioInfo = TEST_SCENARIOS.find((s) => s.id === scenario) ?? TEST_SCENARIOS[0]
   const marketInfo = getMarketOption(market)
-  const sourceStocks = market === 'NASDAQ' ? US_NASDAQ_STOCKS : market === 'NYSE' ? US_NYSE_STOCKS : BASE_STOCKS
+  const sourceStocks = MARKET_STOCKS_MAP[market] ?? BASE_STOCKS
 
   let personalEok = 1200
   let foreignEok = 1800

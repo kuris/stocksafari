@@ -130,7 +130,9 @@ html, body, #root {
   position: absolute;
   top: calc(100% + 6px);
   left: 0;
-  min-width: 224px;
+  min-width: 240px;
+  max-height: min(70dvh, 460px);
+  overflow-y: auto;
   background: #13221a;
   border: 1px solid var(--panel-border);
   border-radius: 12px;
