@@ -95,6 +95,14 @@ export class SpriteLoader {
       for (const [key, url] of aquariumUrls) {
         this.load(key, url)
       }
+      for (const [, file] of Object.entries(SPECIES_TO_FILE)) {
+        if (file) {
+          this.load(`aquarium:animal:${file}`, `/assets/worlds/aquarium/animals/${file}.png`)
+        }
+      }
+      for (const inv of ['ant', 'eagle', 'elephant', 'mammoth', 'robot', 'bull', 'bear']) {
+        this.load(`aquarium:inv:${inv}`, `/assets/worlds/aquarium/investors/${inv}.png`)
+      }
     }
   }
 
@@ -118,9 +126,19 @@ export class SpriteLoader {
     return img && img.complete && img.naturalWidth > 0 ? img : null
   }
 
-  getAnimalSprite(species: AnimalSpecies): HTMLImageElement | null {
+  getAnimalSprite(species: AnimalSpecies, worldId?: ActiveWorldId): HTMLImageElement | null {
     const file = SPECIES_TO_FILE[species]
     if (!file) return null
+    if (worldId === 'aquarium') {
+      return this.get(`aquarium:animal:${file}`) ?? this.get(`animal:${file}`)
+    }
     return this.get(`animal:${file}`)
+  }
+
+  getInvestorSprite(name: string, worldId?: ActiveWorldId): HTMLImageElement | null {
+    if (worldId === 'aquarium') {
+      return this.get(`aquarium:inv:${name}`) ?? this.get(`inv:${name}`)
+    }
+    return this.get(`inv:${name}`)
   }
 }

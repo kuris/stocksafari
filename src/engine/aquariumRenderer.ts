@@ -1,5 +1,5 @@
-import type { TimePhaseOverride } from '../types/market'
-import { getAquariumAccessoryForStock, WORLDS } from '../worlds/worldRegistry'
+import type { AnimalSpecies, TimePhaseOverride } from '../types/market'
+import { WORLDS } from '../worlds/worldRegistry'
 import type { SpriteLoader } from './spriteLoader'
 
 export interface AquariumSceneContext {
@@ -282,31 +282,20 @@ export function drawAquariumLandmarksAndCreatures(sc: AquariumSceneContext): voi
 }
 
 /**
- * Draws subtle underwater accessories (diving goggles or rising bubble aura)
- * on existing stock animal characters without altering their identity.
+ * Draws subtle rising underwater bubbles beside each marine stock character.
  */
 export function drawAquariumAnimalAccessory(
   ctx: CanvasRenderingContext2D,
-  sprites: SpriteLoader,
+  _sprites: SpriteLoader,
   worldClock: number,
-  code: string,
-  species: Parameters<typeof getAquariumAccessoryForStock>[1],
+  _code: string,
+  _species: AnimalSpecies,
   x: number,
   y: number,
   scale: number,
-  phase: number
+  _phase: number
 ): void {
-  const acc = getAquariumAccessoryForStock(code, species)
-  const bob = Math.abs(Math.sin(phase)) * 2.5
-
-  if (acc === 'diving_goggles') {
-    const img = sprites.get('aquarium:prop:diving_goggles')
-    if (img) {
-      ctx.drawImage(img, x - 15 * scale, y - 34 * scale - bob, 30 * scale, 12 * scale)
-    }
-  }
-
-  // Subtle rising bubbles beside every underwater animal
+  // Subtle rising bubbles beside every underwater creature
   ctx.save()
   for (let b = 0; b < 2; b++) {
     const cycle = ((worldClock * 0.8 + b * 0.5 + x * 0.01) % 1)

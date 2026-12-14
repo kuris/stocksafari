@@ -882,7 +882,7 @@ export class SafariEngine {
         6,
         Math.min(this.ants.length, Math.round((12 + Math.min(22, Math.abs(flow?.personalEok ?? 500) / 180)) * this.density))
       )
-      const antImg = this.sprites.get('inv:ant')
+      const antImg = this.sprites.getInvestorSprite('ant', this.worldId)
       const giftImg = this.worldId === 'santa' ? this.sprites.get('santa:prop:gift_box') : null
       for (let i = 0; i < activeAnts; i++) {
         const ant = this.ants[i]
@@ -922,18 +922,23 @@ export class SafariEngine {
     // Sort animals by Y for depth layering
     const sortedAnimals = [...this.animals].sort((a, b) => a.y - b.y)
     for (const a of sortedAnimals) {
-      const animalImg = this.sprites.getAnimalSprite(a.profile.species)
+      const animalImg = this.sprites.getAnimalSprite(a.profile.species, this.worldId)
       const speedVal = Math.min(1.5, Math.log10(Math.max(10, a.stock.tradingValueEok)) * 0.35)
       if (animalImg) {
-        const animKind = a.stock.tradeStop || phase === 'night'
-          ? 'idle'
-          : a.stock.changeRate >= 3
-            ? 'happy'
-            : a.stock.changeRate <= -3
-              ? 'sad'
-              : speedVal > 1.0
-                ? 'run'
-                : 'walk'
+        const animKind =
+          this.worldId === 'aquarium'
+            ? a.stock.tradeStop || phase === 'night'
+              ? 'hover'
+              : 'fly'
+            : a.stock.tradeStop || phase === 'night'
+              ? 'idle'
+              : a.stock.changeRate >= 3
+                ? 'happy'
+                : a.stock.changeRate <= -3
+                  ? 'sad'
+                  : speedVal > 1.0
+                    ? 'run'
+                    : 'walk'
         this.drawSpriteAnimated(
           ctx,
           animalImg,
@@ -982,7 +987,10 @@ export class SafariEngine {
 
     // Mood mascot
     if (this.moodMascot.kind) {
-      const moodImg = this.sprites.get(this.moodMascot.kind === 'bull' ? 'inv:bull' : 'inv:bear')
+      const moodImg = this.sprites.getInvestorSprite(
+        this.moodMascot.kind === 'bull' ? 'bull' : 'bear',
+        this.worldId
+      )
       if (moodImg) {
         this.drawSpriteAnimated(
           ctx,
@@ -1004,7 +1012,7 @@ export class SafariEngine {
     // Elephants & Mammoth
     if (this.showForces) {
       for (const el of this.elephants) {
-        const elImg = this.sprites.get(el.isMammoth ? 'inv:mammoth' : 'inv:elephant')
+        const elImg = this.sprites.getInvestorSprite(el.isMammoth ? 'mammoth' : 'elephant', this.worldId)
         if (elImg) {
           this.drawSpriteAnimated(ctx, elImg, el.x, el.y + 20 * el.scale, 86 * el.scale, el.facing, el.phase, 'walk', false, false)
           if (this.worldId === 'santa') {
@@ -1019,7 +1027,7 @@ export class SafariEngine {
       }
       // Program Drones
       const progActive = Math.max(1, Math.min(this.drones.length, Math.round((1 + Math.abs(this.snapshot?.investorFlow.programTotalEok ?? 500) / 800) * this.density)))
-      const droneImg = this.sprites.get('inv:robot')
+      const droneImg = this.sprites.getInvestorSprite('robot', this.worldId)
       for (let i = 0; i < progActive; i++) {
         const d = this.drones[i]
         if (droneImg) {
@@ -1050,15 +1058,17 @@ export class SafariEngine {
       }
       // Eagles in sky
       const eagleCount = Math.max(2, Math.min(this.eagles.length, Math.round((2 + Math.abs(this.snapshot?.investorFlow.foreignEok ?? 600) / 900) * this.density)))
-      const eagleImg = this.sprites.get('inv:eagle')
+      const eagleImg = this.sprites.getInvestorSprite('eagle', this.worldId)
       for (let i = 0; i < eagleCount; i++) {
         const e = this.eagles[i]
         if (eagleImg) {
-          // Ground shadow below soaring eagle
-          ctx.fillStyle = 'rgba(15, 23, 42, 0.16)'
-          ctx.beginPath()
-          ctx.ellipse(e.x, e.y + 58 * e.scale, 18 * e.scale, 6 * e.scale, 0, 0, Math.PI * 2)
-          ctx.fill()
+          // Ground shadow below soaring eagle (skip in underwater aquarium)
+          if (this.worldId !== 'aquarium') {
+            ctx.fillStyle = 'rgba(15, 23, 42, 0.16)'
+            ctx.beginPath()
+            ctx.ellipse(e.x, e.y + 58 * e.scale, 18 * e.scale, 6 * e.scale, 0, 0, Math.PI * 2)
+            ctx.fill()
+          }
           this.drawSpriteAnimated(ctx, eagleImg, e.x, e.y + 18, 62 * e.scale, e.vx >= 0 ? 1 : -1, e.phase, 'fly', false, false)
           if (this.worldId === 'santa') {
             const hat = this.sprites.get('santa:prop:santa_hat')
