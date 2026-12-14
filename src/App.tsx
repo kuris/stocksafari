@@ -143,7 +143,9 @@ export const App: React.FC = () => {
     setWorldId(nextWorld)
     engineRef.current?.setWorld(nextWorld)
     audioRef.current?.setWorld(nextWorld)
-    audioRef.current?.playEffect(nextWorld === 'santa' ? 'sleigh_bells' : 'world_switch')
+    audioRef.current?.playEffect(
+      nextWorld === 'santa' ? 'sleigh_bells' : nextWorld === 'aquarium' ? 'whale_call' : 'world_switch'
+    )
     setTimeout(() => setWorldTransition(false), 360)
   }, [worldId])
 
@@ -427,7 +429,9 @@ export const App: React.FC = () => {
           }
         }}
         onSendSupport={() => {
-          audioRef.current?.playEffect(worldId === 'santa' ? 'gift_deliver' : 'click')
+          audioRef.current?.playEffect(
+            worldId === 'santa' ? 'gift_deliver' : worldId === 'aquarium' ? 'bubble_pop' : 'click'
+          )
           engineRef.current?.triggerSupportCelebration()
         }}
       />

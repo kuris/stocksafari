@@ -911,12 +911,21 @@ html, body, #root {
   border-color: rgba(248, 113, 113, 0.45);
   color: #fecaca;
 }
+.support-btn.aquarium-support {
+  background: rgba(8, 145, 178, 0.24);
+  border-color: rgba(34, 211, 238, 0.45);
+  color: #cffafe;
+}
 
 /* Support Modal */
 .support-modal { max-width: 420px; }
 .support-modal.santa-theme {
   border-color: rgba(248, 113, 113, 0.35);
   background: rgba(26, 20, 38, 0.96);
+}
+.support-modal.aquarium-theme {
+  border-color: rgba(34, 211, 238, 0.35);
+  background: rgba(8, 28, 46, 0.96);
 }
 .support-body {
   display: flex;
@@ -966,6 +975,9 @@ html, body, #root {
 }
 .support-action-btn.santa {
   background: linear-gradient(135deg, #dc2626, #b91c1c);
+}
+.support-action-btn.aquarium {
+  background: linear-gradient(135deg, #0891b2, #0284c7);
 }
 .support-complete {
   display: flex;

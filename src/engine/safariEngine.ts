@@ -21,6 +21,12 @@ import {
   drawMarketMoodMascot,
   drawProgramDrone,
 } from './animalRenderer'
+import {
+  drawAquariumAnimalAccessory,
+  drawAquariumEnvironment,
+  drawAquariumForeground,
+  drawAquariumLandmarksAndCreatures,
+} from './aquariumRenderer'
 import { DialogueManager, type DialogueFrequency } from './dialogueManager'
 import { SpriteLoader } from './spriteLoader'
 
@@ -639,16 +645,21 @@ export class SafariEngine {
       }
       a.phase += dt * (3.5 + activity * 2.2)
 
-      // Dust particles for high trading volume/value
+      // Dust / bubble particles for high trading volume/value
       if (dt > 0 && activity > 1.35 && Math.random() < 0.06 * activity) {
+        const isAq = this.worldId === 'aquarium'
         this.particles.push({
           x: a.x - a.facing * 15,
-          y: a.y + 16 * a.scale,
-          vx: -a.facing * (8 + Math.random() * 12),
-          vy: -4 - Math.random() * 8,
+          y: a.y + (isAq ? 4 : 16) * a.scale,
+          vx: -a.facing * (isAq ? 4 : 8 + Math.random() * 12),
+          vy: isAq ? -16 - Math.random() * 16 : -4 - Math.random() * 8,
           life: 0,
           maxLife: 0.8 + Math.random() * 0.5,
-          color: a.stock.changeRate >= 0 ? 'rgba(254, 215, 170, 0.7)' : 'rgba(191, 219, 254, 0.7)',
+          color: isAq
+            ? 'rgba(186, 230, 253, 0.78)'
+            : a.stock.changeRate >= 0
+              ? 'rgba(254, 215, 170, 0.7)'
+              : 'rgba(191, 219, 254, 0.7)',
           size: 3 + Math.random() * 3,
         })
       }
@@ -830,6 +841,24 @@ export class SafariEngine {
     if (this.worldId === 'santa') {
       this.drawSantaEnvironment(ctx, phase)
       this.drawSantaLandmarks(ctx, phase)
+    } else if (this.worldId === 'aquarium') {
+      const aqCtx = {
+        ctx,
+        sprites: this.sprites,
+        worldClock: this.worldClock,
+        density: this.density,
+        worldW: WORLD_W,
+        worldH: WORLD_H,
+        phase,
+        antColony: ANT_COLONY,
+        institutionRidge: INSTITUTION_RIDGE,
+        tradeStopZone: TRADE_STOP_ZONE,
+        delistZone: DELIST_ZONE,
+        drawSpriteAnimated: this.drawSpriteAnimated.bind(this),
+        drawSignpost: this.drawSignpost.bind(this),
+      }
+      drawAquariumEnvironment(aqCtx)
+      drawAquariumLandmarksAndCreatures(aqCtx)
     } else {
       this.drawEnvironment(ctx, phase)
       this.drawLandmarks(ctx, phase)
@@ -869,6 +898,14 @@ export class SafariEngine {
                 ctx.fillStyle = '#fbbf24'
                 ctx.fillRect(ant.x - 0.5, ant.y - 16, 2, 7)
               }
+            } else if (this.worldId === 'aquarium') {
+              ctx.fillStyle = '#e0f2fe'
+              ctx.strokeStyle = '#38bdf8'
+              ctx.lineWidth = 1
+              ctx.beginPath()
+              ctx.arc(ant.x + 2, ant.y - 12, 3.2, 0, Math.PI * 2)
+              ctx.fill()
+              ctx.stroke()
             } else {
               ctx.fillStyle = '#fbbf24'
               ctx.beginPath()
@@ -927,6 +964,18 @@ export class SafariEngine {
       }
       if (this.worldId === 'santa') {
         this.drawSantaAnimalAccessory(ctx, a)
+      } else if (this.worldId === 'aquarium') {
+        drawAquariumAnimalAccessory(
+          ctx,
+          this.sprites,
+          this.worldClock,
+          a.stock.code,
+          a.profile.species,
+          a.x,
+          a.y,
+          a.scale,
+          a.phase
+        )
       }
       this.drawAnimalLabel(ctx, a)
     }
@@ -1026,9 +1075,11 @@ export class SafariEngine {
     // Speech bubbles above animals
     this.drawSpeechBubbles(ctx)
 
-    // Foreground Weather Effects (Rain, Windy Leaves, Fog) or Santa Snow
+    // Foreground Weather Effects (Rain, Windy Leaves, Fog), Santa Snow, or Aquarium Bubbles
     if (this.worldId === 'santa') {
       this.drawSantaWeatherForeground(ctx, phase)
+    } else if (this.worldId === 'aquarium') {
+      drawAquariumForeground(ctx, this.worldClock, this.density, WORLD_W, WORLD_H, phase)
     } else {
       this.drawWeatherForeground(ctx, phase)
     }

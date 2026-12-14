@@ -22,6 +22,8 @@ export type SfxName =
   | 'gift_deliver'
   | 'santa_appear'
   | 'sleigh_bells'
+  | 'bubble_pop'
+  | 'whale_call'
 
 export class SafariAudioManager {
   private settings: AudioSettings
@@ -104,6 +106,11 @@ export class SafariAudioManager {
           this.bgmTrack === 'night'
             ? '/assets/worlds/santa/music/santa_night.ogg'
             : '/assets/worlds/santa/music/santa_day.ogg'
+      } else if (this.worldId === 'aquarium') {
+        bgmUrl =
+          this.bgmTrack === 'night'
+            ? '/assets/worlds/aquarium/music/aquarium_night.ogg'
+            : '/assets/worlds/aquarium/music/aquarium_day.ogg'
       } else {
         const bgmMap: Record<BgmMood, string> = {
           day: '/assets/music/safari_day.ogg',
@@ -125,7 +132,9 @@ export class SafariAudioManager {
       const ambFile =
         this.worldId === 'santa'
           ? '/assets/worlds/santa/sfx/winter_wind.ogg'
-          : this.ambienceKind === 'rain'
+          : this.worldId === 'aquarium'
+            ? '/assets/worlds/aquarium/sfx/underwater_ambience.ogg'
+            : this.ambienceKind === 'rain'
             ? '/assets/sfx/rain_ambience.ogg'
             : this.ambienceKind === 'wind'
               ? '/assets/sfx/wind.ogg'
@@ -150,7 +159,12 @@ export class SafariAudioManager {
 
     const isSantaSfx =
       name === 'world_switch' || name === 'gift_deliver' || name === 'santa_appear' || name === 'sleigh_bells'
-    const sfxUrl = isSantaSfx ? `/assets/worlds/santa/sfx/${name}.ogg` : `/assets/sfx/${name}.ogg`
+    const isAquariumSfx = name === 'bubble_pop' || name === 'whale_call'
+    const sfxUrl = isSantaSfx
+      ? `/assets/worlds/santa/sfx/${name}.ogg`
+      : isAquariumSfx
+        ? `/assets/worlds/aquarium/sfx/${name}.ogg`
+        : `/assets/sfx/${name}.ogg`
     const audio = new Audio(sfxUrl)
     audio.volume = Math.max(0, Math.min(1, (this.settings.sfxVolume / 100) * 0.7))
     audio.muted = this.settings.muted

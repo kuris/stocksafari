@@ -187,3 +187,71 @@ export function pickSantaManagerBubble(
   ]
   return candidates[step % candidates.length]
 }
+
+export function buildAquariumNarrations(
+  snap: MarketSnapshot | null,
+  phase: Exclude<TimePhaseOverride, 'auto'>,
+  weather: Exclude<WeatherOverride, 'auto'>
+): Array<{ tag: string; text: string }> {
+  if (!snap) {
+    return [{ tag: '아쿠아리움 큐레이터', text: '푸른 심해 수족관의 물결이 일렁이고 있어요. 오늘의 증시 데이터를 불러오는 중입니다.' }]
+  }
+
+  const { index, breadth, investorFlow, stocks } = snap
+  const prefix = snap.isTestData ? '[테스트] ' : ''
+  const idxDir =
+    index.changeRate >= 1.0
+      ? '상승 물결을 타고 동물 친구들이 햇살 비치는 수중 상층부로 헤엄쳐 올라가고 있습니다.'
+      : index.changeRate > 0.1
+        ? '잔잔한 물살을 따라 상층부 쪽으로 부드럽게 유영하는 흐름입니다.'
+        : index.changeRate <= -1.0
+          ? '하락 흐름 속에 동물 친구들이 고요한 심해 모래 바닥 쪽으로 내려와 휴식 중입니다.'
+          : index.changeRate < -0.1
+            ? '소폭 약세 흐름 속에서 산호초 주변을 천천히 맴돌고 있습니다.'
+            : '보합권에서 아쿠아리움 중간 수심대를 평온하게 유영하고 있습니다.'
+
+  const topGainer = [...stocks].sort((a, b) => b.changeRate - a.changeRate)[0]
+  const topTurnover = [...stocks].sort((a, b) => b.tradingValueEok - a.tradingValueEok)[0]
+
+  const lines: Array<{ tag: string; text: string }> = [
+    {
+      tag: '수중 시황',
+      text: `${prefix}${index.name} ${index.closePrice.toLocaleString('ko-KR', { maximumFractionDigits: 2 })}(${index.changeRate > 0 ? '+' : ''}${index.changeRate.toFixed(2)}%) — ${idxDir}`,
+    },
+    {
+      tag: '수급 해류',
+      text: `${prefix}개인 ${fmtEok(investorFlow.personalEok)}, 외국인 ${fmtEok(investorFlow.foreignEok)}, 기관 ${fmtEok(investorFlow.institutionalEok)}, 프로그램 ${fmtEok(investorFlow.programTotalEok)} 규모의 해류가 관측됩니다.`,
+    },
+    {
+      tag: '수심 분포',
+      text: `${prefix}현재 ${snap.market} 아쿠아리움에는 상승 ${breadth.rise.toLocaleString()}종목, 보합 ${breadth.steady.toLocaleString()}종목, 하락 ${breadth.fall.toLocaleString()}종목이 각 수심에서 유영 중입니다.`,
+    },
+  ]
+
+  if (topGainer) {
+    const p = getAnimalProfile(topGainer.code, topGainer.name)
+    lines.push({
+      tag: '수면 상층부',
+      text: `${prefix}${topGainer.name}(${p.speciesKo})가 ${topGainer.changeRate > 0 ? '+' : ''}${topGainer.changeRate.toFixed(2)}%를 기록하며 빛줄기가 쏟아지는 상층부에서 반짝이고 있습니다.`,
+    })
+  }
+
+  if (topTurnover) {
+    const p = getAnimalProfile(topTurnover.code, topTurnover.name)
+    lines.push({
+      tag: '기포 활발',
+      text: `${prefix}거래대금 상위 ${topTurnover.name}(${p.speciesKo}, 약 ${topTurnover.tradingValueEok.toLocaleString()}억원) 주변으로 영롱한 물방울과 해류가 활발히 일렁입니다.`,
+    })
+  }
+
+  const envMsg =
+    phase === 'night'
+      ? '은은한 심해의 밤, 발광 산호와 해파리 불빛 아래 동물 친구들이 고요하게 유영하고 있습니다.'
+      : weather === 'rain' || weather === 'cloudy'
+        ? '잔잔한 심해 물결 위로 가오리와 바다거북이 느긋하게 지나가는 평화로운 아쿠아리움입니다.'
+        : '수면에서 내려오는 찬란한 빛줄기 아래 동물 친구들과 해양 생물들이 조화롭게 어우러집니다.'
+
+  lines.push({ tag: '아쿠아리움 큐레이터', text: envMsg })
+
+  return lines
+}

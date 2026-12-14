@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react'
 import { Radio, SkipForward, Volume2, VolumeX } from 'lucide-react'
-import { buildSafariNarrations, buildSantaNarrations } from '../data/narrator'
+import { buildAquariumNarrations, buildSafariNarrations, buildSantaNarrations } from '../data/narrator'
 import type { ForestSupport } from '../useForestSupport'
 import type { MarketSnapshot, TimePhaseOverride, WeatherOverride } from '../types/market'
 import type { ActiveWorldId } from '../worlds/worldRegistry'
@@ -18,7 +18,9 @@ export const NewsTickerBar: React.FC<NewsTickerBarProps> = ({ worldId, snapshot,
     () =>
       worldId === 'santa'
         ? buildSantaNarrations(snapshot, phase, weather)
-        : buildSafariNarrations(snapshot, phase, weather),
+        : worldId === 'aquarium'
+          ? buildAquariumNarrations(snapshot, phase, weather)
+          : buildSafariNarrations(snapshot, phase, weather),
     [worldId, snapshot, phase, weather]
   )
   const [idx, setIdx] = useState(0)

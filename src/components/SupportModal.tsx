@@ -23,6 +23,7 @@ export const SupportModal: React.FC<SupportModalProps> = ({
   if (!open) return null
   const cfg = WORLDS[worldId]
   const isSanta = worldId === 'santa'
+  const isAquarium = worldId === 'aquarium'
   const plans = Object.entries(account?.plans ?? {})
   const offerUrl = plans[0]?.[1].url
   const contact = account?.contactEmail
@@ -41,7 +42,7 @@ export const SupportModal: React.FC<SupportModalProps> = ({
 
   return (
     <div className="modal-backdrop" onClick={handleClose}>
-      <div className={`watchlist-modal support-modal ${isSanta ? 'santa-theme' : ''}`} role="dialog" aria-modal="true" aria-labelledby="forest-gift-title" onClick={(e) => e.stopPropagation()}>
+      <div className={`watchlist-modal support-modal ${isSanta ? 'santa-theme' : isAquarium ? 'aquarium-theme' : ''}`} role="dialog" aria-modal="true" aria-labelledby="forest-gift-title" onClick={(e) => e.stopPropagation()}>
         <div className="modal-header">
           <div className="modal-title" id="forest-gift-title">{cfg.support.modalTitle}</div>
           <button className="icon-btn" aria-label="닫기" onClick={handleClose}>✕</button>
@@ -61,7 +62,7 @@ export const SupportModal: React.FC<SupportModalProps> = ({
             <>
               <p className="support-desc">{cfg.support.modalDesc}</p>
               <div className="support-perks">
-                <div>✅ 사파리 · 산타마을 모든 월드 무료 개방</div>
+                <div>✅ 사파리 · 산타마을 · 아쿠아리움 모든 월드 무료 개방</div>
                 <div>✅ 후원권 및 광고 제거 권한은 모든 월드에 공통 적용</div>
                 <div>✅ 후원 여부와 무관하게 실제 증시 데이터·등락률 동일 유지</div>
               </div>
@@ -91,9 +92,15 @@ export const SupportModal: React.FC<SupportModalProps> = ({
                   </div>
                 </section>
               )}
-              <button className={`support-action-btn ${isSanta ? 'santa' : ''}`} onClick={handleTrigger}>
+              <button className={`support-action-btn ${isSanta ? 'santa' : isAquarium ? 'aquarium' : ''}`} onClick={handleTrigger}>
                 {isSanta ? <Gift size={16} /> : <Heart size={16} />}
-                <span>{isSanta ? '무료로 크리스마스 선물 보내기' : '무료로 사료 보내기'}</span>
+                <span>
+                  {isSanta
+                    ? '무료로 크리스마스 선물 보내기'
+                    : isAquarium
+                      ? '무료로 진주 후원하기'
+                      : '무료로 사료 보내기'}
+                </span>
               </button>
             </>
           ) : (

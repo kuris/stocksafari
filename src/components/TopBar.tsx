@@ -1,8 +1,9 @@
 import React, { useMemo, useState } from 'react'
 import { Eye, EyeOff, Gift, Heart, Maximize2, Search, Settings, Star, Volume2, VolumeX, BookOpen } from 'lucide-react'
 import type { MarketSnapshot, MarketType, StockItem } from '../types/market'
-import { VISIBLE_WORLD_LIST, WORLDS, type ActiveWorldId } from '../worlds/worldRegistry'
+import { WORLDS, type ActiveWorldId } from '../worlds/worldRegistry'
 import { MarketSelector } from './MarketSelector'
+import { WorldSelector } from './WorldSelector'
 
 interface TopBarProps {
   market: MarketType
@@ -84,27 +85,16 @@ export const TopBar: React.FC<TopBarProps> = ({
         <div className="brand">
           <span className="brand-emoji">{activeWorld.emoji}</span>
           <div>
-            <div className="brand-title">{worldId === 'santa' ? '산타마을' : '증권의 숲'}</div>
+            <div className="brand-title">
+              {worldId === 'santa' ? '산타마을' : worldId === 'aquarium' ? '아쿠아리움' : '증권의 숲'}
+            </div>
             <div className="brand-sub">{activeWorld.subtitle}</div>
           </div>
         </div>
 
         <MarketSelector market={market} onChangeMarket={onChangeMarket} />
 
-        <div className="world-switch" role="group" aria-label="월드 선택">
-          {VISIBLE_WORLD_LIST.map((w) => (
-            <button
-              key={w.id}
-              className={worldId === w.id ? 'active' : ''}
-              style={worldId === w.id ? { background: w.accentColor, color: '#fff' } : undefined}
-              onClick={() => onChangeWorld(w.id as ActiveWorldId)}
-              title={`${w.name} 월드로 전환`}
-            >
-              <span>{w.emoji}</span>
-              <span>{w.name}</span>
-            </button>
-          ))}
-        </div>
+        <WorldSelector worldId={worldId} onChangeWorld={onChangeWorld} />
 
         {idx && (
           <div className="index-pill" title={`출처: ${snapshot?.source ?? ''}`}>
@@ -173,7 +163,7 @@ export const TopBar: React.FC<TopBarProps> = ({
         </button>
 
         <button
-          className={`top-btn support-btn ${worldId === 'santa' ? 'santa-support' : ''}`}
+          className={`top-btn support-btn ${worldId === 'santa' ? 'santa-support' : worldId === 'aquarium' ? 'aquarium-support' : ''}`}
           onClick={onOpenSupport}
           title={activeWorld.support.modalTitle}
         >

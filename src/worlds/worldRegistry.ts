@@ -2,16 +2,25 @@ import type { AnimalSpecies } from '../types/market'
 
 export type WorldId = 'safari' | 'santa' | 'aquarium' | 'medieval' | 'voyage' | 'apocalypse'
 
-export type ActiveWorldId = 'safari' | 'santa'
+export type ActiveWorldId = 'safari' | 'santa' | 'aquarium'
 
-export type WorldAccessoryType = 'santa_hat' | 'red_scarf' | 'rudolph' | 'gift_box' | 'holly'
+export type WorldAccessoryType =
+  | 'santa_hat'
+  | 'red_scarf'
+  | 'rudolph'
+  | 'gift_box'
+  | 'holly'
+  | 'diving_goggles'
+  | 'bubble_aura'
 
 export interface WorldConfig {
   id: WorldId
   visible: boolean
   name: string
+  dropdownName: string
   subtitle: string
   emoji: string
+  dropdownEmoji: string
   iconAsset?: string
   accentColor: string
   topBarBg: string
@@ -40,8 +49,10 @@ export const WORLDS: Record<ActiveWorldId, WorldConfig> = {
     id: 'safari',
     visible: true,
     name: '사파리',
+    dropdownName: '기본 사파리',
     subtitle: 'STOCK SAFARI',
     emoji: '🦁',
+    dropdownEmoji: '🌳',
     accentColor: '#2563eb',
     topBarBg: 'rgba(15, 28, 22, 0.94)',
     signposts: {
@@ -64,8 +75,10 @@ export const WORLDS: Record<ActiveWorldId, WorldConfig> = {
     id: 'santa',
     visible: true,
     name: '산타마을',
+    dropdownName: '크리스마스 산타마을',
     subtitle: 'SANTA VILLAGE',
     emoji: '🎅',
+    dropdownEmoji: '🎄',
     iconAsset: '/assets/worlds/santa/ui/santa_theme_icon.webp',
     accentColor: '#dc2626',
     topBarBg: 'rgba(26, 20, 38, 0.94)',
@@ -86,22 +99,48 @@ export const WORLDS: Record<ActiveWorldId, WorldConfig> = {
     narratorTag: '산타 관리인',
     bgmPrefix: 'santa',
   },
+  aquarium: {
+    id: 'aquarium',
+    visible: true,
+    name: '아쿠아리움',
+    dropdownName: '아쿠아리움',
+    subtitle: 'AQUARIUM WORLD',
+    emoji: '🐠',
+    dropdownEmoji: '🐠',
+    accentColor: '#0891b2',
+    topBarBg: 'rgba(8, 28, 46, 0.94)',
+    signposts: {
+      ants: '산호초 개미굴',
+      institution: '심해 기관 · 연기금',
+      tradeStop: '⛔ 심해 보호구역',
+      delist: '📜 침몰 기록 보관소',
+    },
+    support: {
+      buttonLabel: '바다 후원',
+      modalTitle: '🐠 아쿠아리움 친구들에게 바다 후원하기',
+      modalDesc:
+        '아쿠아리움의 동물 친구들이 쾌적한 수중 환경에서 헤엄칠 수 있도록 응원해 주세요. (기존 후원 및 광고 제거 권한은 모든 월드에 공통 적용됩니다.)',
+      completeTitle: '반짝이는 진주 후원 감사합니다!',
+      completeMessage: '바다 친구들과 동물 친구들에게 반짝이는 진주와 산호 선물이 전달되었어요!',
+    },
+    narratorTag: '아쿠아리움 큐레이터',
+    bgmPrefix: 'aquarium',
+  },
 }
 
 /**
  * Future worlds can be registered here without modifying core market/movement logic.
- * Currently only `safari` and `santa` are exposed in the UI (`visible: true`).
  */
-export const VISIBLE_WORLD_LIST: WorldConfig[] = [WORLDS.safari, WORLDS.santa]
+export const VISIBLE_WORLD_LIST: WorldConfig[] = [WORLDS.safari, WORLDS.santa, WORLDS.aquarium]
 
 export function loadSavedWorld(): ActiveWorldId {
   try {
     const raw = localStorage.getItem(WORLD_STORAGE_KEY)
-    if (raw === 'santa' || raw === 'safari') return raw
+    if (raw === 'santa' || raw === 'safari' || raw === 'aquarium') return raw
   } catch {
     // ignore storage errors
   }
-  return 'santa'
+  return 'safari'
 }
 
 export function saveSelectedWorld(worldId: ActiveWorldId): void {
@@ -123,4 +162,24 @@ export function getSantaAccessoryForStock(code: string, species: AnimalSpecies):
   if (species === 'deer' || species === 'gazelle' || species === 'zebra') return 'rudolph'
   if (species === 'fox' || species === 'panda' || species === 'giraffe' || species === 'hippo') return 'red_scarf'
   return 'santa_hat'
+}
+
+/**
+ * Maps existing stock codes & animal species to subtle underwater accessories
+ * so stock characters retain their original identity in Aquarium World.
+ */
+export function getAquariumAccessoryForStock(code: string, species: AnimalSpecies): WorldAccessoryType {
+  if (
+    code === '005930' ||
+    code === '000660' ||
+    species === 'lion' ||
+    species === 'cheetah' ||
+    species === 'whiteTiger' ||
+    species === 'fox' ||
+    species === 'panda' ||
+    species === 'wolf'
+  ) {
+    return 'diving_goggles'
+  }
+  return 'bubble_aura'
 }

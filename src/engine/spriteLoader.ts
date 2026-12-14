@@ -81,6 +81,20 @@ export class SpriteLoader {
       for (const [key, url] of santaUrls) {
         this.load(key, url)
       }
+    } else if (worldId === 'aquarium') {
+      const aquariumUrls: Array<[string, string]> = [
+        ['aquarium:bg:day', '/assets/worlds/aquarium/backgrounds/aquarium_day.jpg'],
+        ['aquarium:bg:night', '/assets/worlds/aquarium/backgrounds/aquarium_night.jpg'],
+        ['aquarium:env:manta_ray', '/assets/worlds/aquarium/environments/manta_ray.png'],
+        ['aquarium:env:sea_turtle', '/assets/worlds/aquarium/environments/sea_turtle.png'],
+        ['aquarium:env:jellyfish', '/assets/worlds/aquarium/environments/jellyfish.png'],
+        ['aquarium:env:tropical_fish', '/assets/worlds/aquarium/environments/tropical_fish.png'],
+        ['aquarium:env:coral_reef', '/assets/worlds/aquarium/environments/coral_reef.png'],
+        ['aquarium:prop:diving_goggles', '/assets/worlds/aquarium/props/diving_goggles.png'],
+      ]
+      for (const [key, url] of aquariumUrls) {
+        this.load(key, url)
+      }
     }
   }
 
